@@ -35,6 +35,10 @@ namespace Deepfall
         public bool Onboarded;
         public List<string> History = new List<string>();
         public string Theme = Deepfall.Theme.Follow;
+        // Which model service Deepfall uses: "deepseek" (official Flash) or "ninerouter" (9router's local gateway).
+        public string Provider = "deepseek", RouterUrl = "http://127.0.0.1:20128/v1", RouterModelId = "";
+        public List<RouterModel> RouterModels = new List<RouterModel>();
+        public JObject? RouterProfile;
         // The look on the desktop: "bluebell" (the default, for upgrades too), "capsule" or "skin:<id>"; whether the pet moves; where it was put.
         public string Appearance = "bluebell";
         public bool MascotAnimate = true;

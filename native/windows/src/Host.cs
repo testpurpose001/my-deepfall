@@ -129,6 +129,9 @@ namespace Deepfall
             // The key goes from Credential Manager into this one child's environment, never an argument or a file.
             var key = Native.ReadSecret(Native.KeyTarget);
             if (!string.IsNullOrEmpty(key)) env["DEEPSEEK_API_KEY"] = key;
+            // The optional 9router gateway key follows the same private route: Credential Manager to this child only.
+            var routerKey = Native.ReadSecret(Native.RouterKeyTarget);
+            if (!string.IsNullOrEmpty(routerKey)) env["NINEROUTER_API_KEY"] = routerKey;
             if (pipeName != null) env["DEEPFALL_PANEL_PIPE"] = @"\\.\pipe\" + pipeName;
             return Spawn(start, job);
         }

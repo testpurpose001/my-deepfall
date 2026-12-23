@@ -139,7 +139,7 @@ namespace Deepfall
         [DllImport("advapi32", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool CredDelete(string target, int type, int flags);
         [DllImport("advapi32")] static extern void CredFree(IntPtr buffer);
         const int Generic = 1, LocalMachine = 2;
-        public const string KeyTarget = "Deepfall/DeepSeekApiKey";
+        public const string KeyTarget = "Deepfall/DeepSeekApiKey", RouterKeyTarget = "Deepfall/NineRouterApiKey";
         public static void SaveSecret(string target, string secret)
         {
             var bytes = Encoding.UTF8.GetBytes(secret);

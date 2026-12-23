@@ -1,4 +1,4 @@
-// Settings and the first-start guide in one window: shortcut and start at sign-in, the DeepSeek key,
+// Settings and the first-start guide in one window: shortcut and start at sign-in, the model provider and key,
 // the block list picked from DSH's own app catalog, the theme and pointer animations, and about/update/uninstall.
 // Windows 11's own window (Mica, round corners, a title bar in the theme) with a side list of pages and cards, as on the Mac.
 using System;
@@ -26,9 +26,16 @@ namespace Deepfall
         readonly Ui.TextBox hotkey = new Ui.TextBox { IsReadOnly = true, Width = 180, ClearButtonEnabled = false, TextAlignment = TextAlignment.Center, Cursor = Cursors.Hand };
         readonly Ui.ToggleSwitch autostart = new Ui.ToggleSwitch(), animations = new Ui.ToggleSwitch();
         readonly TextBlock account = Note("");
-        readonly Ui.InfoBar welcome = new Ui.InfoBar { Title = "Welcome to Deepfall", Message = "Connect DeepSeek first: enter your API key and select Verify and Save. Then press the wake shortcut to bring up the panel and speak or type.",
+        readonly Ui.InfoBar welcome = new Ui.InfoBar { Title = "Welcome to Deepfall", Message = "Connect a model first: choose DeepSeek or 9router below, enter the API key, and select Verify and Save. Then press the wake shortcut to bring up the panel and speak or type.",
             IsOpen = true, IsClosable = false, Severity = Ui.InfoBarSeverity.Informational, Margin = new Thickness(0, 0, 0, 12) };
         readonly Ui.PasswordBox key = new Ui.PasswordBox { PlaceholderText = "sk-…", Margin = new Thickness(0, 12, 0, 12) };
+        // Provider choice: official DeepSeek Flash, or 9router's local OpenAI-compatible gateway with a fetched model catalog.
+        readonly ComboBox providerChoice = new ComboBox { MinWidth = 300 };
+        readonly Ui.TextBox routerUrl = new Ui.TextBox { Margin = new Thickness(0, 8, 0, 4), PlaceholderText = RouterCatalog.DefaultUrl };
+        readonly Ui.PasswordBox routerKey = new Ui.PasswordBox { PlaceholderText = "sk-… from the 9router dashboard", Margin = new Thickness(0, 4, 0, 8) };
+        readonly ComboBox routerModels = new ComboBox { MinWidth = 460, MaxWidth = 620, IsTextSearchEnabled = true };
+        readonly TextBlock routerSummary = Note("");
+        readonly Ui.Card deepseekKeyCard, routerCard;
         // The runtime's preparation (or a failure to start) as the status line has it, with cancel and retry.
         readonly TextBlock prep = Note("");
         readonly Ui.CardControl prepCard;
@@ -100,15 +107,59 @@ namespace Deepfall
             Page("general", "General", Ui.SymbolRegular.Settings24,
                 Card(Ui.SymbolRegular.Keyboard24, "Wake Shortcut", "Click the box on the right, then press the new combination. It must include Ctrl or Alt.", hotkey),
                 Card(Ui.SymbolRegular.Power24, "Start When I Sign In to Windows", Autostart.Installed ? "After sign-in, Deepfall waits in the tray. Press the shortcut to open the panel." : "Portable copies don't add a startup entry. Use the installed version to start at sign-in.", autostart));
-            var keyCard = new Ui.Card { Margin = new Thickness(0, 0, 0, 4), Content = Stack(
+            deepseekKeyCard = new Ui.Card { Margin = new Thickness(0, 0, 0, 4), Content = Stack(
                 Header("API Key", "Stored only in Windows Credential Manager, never written to a file"), key,
                 Row(Act("Verify and Save", async () => await SaveKey(), true),
                     Act("Delete Key", () => { Native.DeleteSecret(Native.KeyTarget); Say("Key deleted."); panel.RestartHost(); }),
                     new Ui.HyperlinkButton { Content = "Get a Key from DeepSeek", NavigateUri = "https://platform.deepseek.com/api_keys" })) };
+            providerChoice.Items.Add(new ComboBoxItem { Content = "DeepSeek Flash (official)", Tag = "deepseek" });
+            providerChoice.Items.Add(new ComboBoxItem { Content = "9router (local OpenAI-compatible gateway)", Tag = "ninerouter" });
+            providerChoice.SelectionChanged += (_, __) =>
+            {
+                if (filling || !(providerChoice.SelectedItem is ComboBoxItem { Tag: string picked }) || picked == panel.Prefs.Provider) return;
+                panel.Prefs.Provider = picked;
+                panel.Prefs.Save();
+                panel.WriteModelConfig();
+                filling = true;
+                ShowProviderCards();
+                filling = false;
+                panel.RestartHost();
+                Refresh();
+            };
+            routerUrl.TextChanged += (_, __) => { if (!filling) panel.Prefs.RouterUrl = (routerUrl.Text ?? "").Trim(); };
+            routerModels.SelectionChanged += (_, __) =>
+            {
+                if (filling || !(routerModels.SelectedItem is RouterModel chosen)) return;
+                panel.Prefs.RouterModelId = chosen.Id;
+                panel.Prefs.RouterProfile = RouterCatalog.Profile(chosen);
+                panel.Prefs.Save();
+                RouterSummary();
+            };
+            var fetchRouter = Act("Fetch Available Models", async () => await FetchModels(), true);
+            var saveRouter = Act("Verify and Save", async () => await SaveRouter(), true);
+            routerCard = new Ui.Card
+            {
+                Margin = new Thickness(0, 0, 0, 4),
+                Visibility = Visibility.Collapsed,
+                Content = Stack(
+                    Header("9router API Key", "Stored only in Windows Credential Manager. 9router is a local gateway: its key is checked with a tiny chat request and never written to a file."),
+                    Note("Gateway base URL (OpenAI-compatible, usually ends in /v1)"), routerUrl,
+                    Note("API key from the 9router dashboard"), routerKey,
+                    Row(saveRouter, fetchRouter, Act("Delete Key", () => { Native.DeleteSecret(Native.RouterKeyTarget); routerKey.Password = ""; Say("9router key deleted."); panel.RestartHost(); Refresh(); })),
+                    new Ui.Card { Margin = new Thickness(0, 10, 0, 0), Padding = new Thickness(12, 8, 12, 8), Content = Stack(
+                        Header("Model", "Fetched from the gateway. Only models that advertise both vision and tool calling are listed; Deepfall needs screenshots."),
+                        routerModels, routerSummary) })
+            };
             prepCard = Card(Ui.SymbolRegular.ArrowDownload24, "Runtime & Background Service", "On first launch, Deepfall downloads about 173 MB (the runtime and the official DeepSeek background engine) and reuses it from then on. You can enter your key while it downloads.",
                 Row(Act("Cancel", panel.CancelPrepare), Act("Retry", panel.RestartHost)));
             ((StackPanel)prepCard.Header!).Children.Add(prep);
-            Page("account", "DeepSeek Account", Ui.SymbolRegular.PersonCircle24, welcome, prepCard, Card(Ui.SymbolRegular.PlugConnected24, "Connection Status", null, account), keyCard, guide);
+            providerChoice.Margin = new Thickness(0, 10, 0, 0);
+            var providerCard = new Ui.Card { Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(16, 14, 16, 14),
+                Content = Stack(Header("Provider", "Choose the model service for your tasks. DeepSeek keeps the original Flash setup; 9router uses the key, gateway URL and model selected below."), providerChoice) };
+            // Full-width status line: a long 9router model id must wrap under the heading, not squeeze the heading into a column.
+            var statusCard = new Ui.Card { Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(16, 14, 16, 14),
+                Content = Stack(Header("Connection Status", null), account) };
+            Page("account", "Model & Account", Ui.SymbolRegular.PersonCircle24, welcome, prepCard, providerCard, statusCard, deepseekKeyCard, routerCard, guide);
             var find = Act("Search", Find, true);
             find.Height = 36;
             find.Margin = new Thickness(8, 0, 0, 0);
@@ -164,7 +215,8 @@ namespace Deepfall
 
         public void Show(string? tab)
         {
-            welcome.Visibility = tab == "account" && Native.ReadSecret(Native.KeyTarget) == null ? Visibility.Visible : Visibility.Collapsed;
+            var hasCredential = Native.ReadSecret(Native.KeyTarget) != null || (panel.Prefs.Provider == "ninerouter" && Native.ReadSecret(Native.RouterKeyTarget) != null);
+            welcome.Visibility = tab == "account" && !hasCredential ? Visibility.Visible : Visibility.Collapsed;
             if (welcome.Visibility == Visibility.Visible) guide.Visibility = Visibility.Visible;
             if (tab != null || nav.SelectedItem == null) nav.SelectedItem = nav.Items.Cast<ListBoxItem>().First(t => (string)((FrameworkElement)t.Tag).Tag == (tab ?? "general"));
             Refresh();
@@ -184,10 +236,32 @@ namespace Deepfall
             foreach (var (choice, button) in themes) button.IsChecked = choice == panel.ThemeChoice;
             foreach (var (choice, button) in petSizes) button.IsChecked = choice == panel.PetSize;
             foreach (var (choice, button) in barSizes) button.IsChecked = choice == panel.BarSize;
-            var stored = Native.ReadSecret(Native.KeyTarget) != null;
-            var provider = (string?)panel.State["provider"];
-            account.Text = stored ? "Connected: dedicated API key (stored in Windows Credential Manager)" : provider != null ? "Connected: " + provider : "Not connected to DeepSeek yet.";
             filling = true;
+            var routerSelected = panel.Prefs.Provider == "ninerouter";
+            providerChoice.SelectedItem = providerChoice.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == (routerSelected ? "ninerouter" : "deepseek"));
+            routerUrl.Text = panel.Prefs.RouterUrl;
+            routerModels.Items.Clear();
+            foreach (var candidate in panel.Prefs.RouterModels) routerModels.Items.Add(candidate);
+            routerModels.SelectedItem = routerModels.Items.Cast<RouterModel>().FirstOrDefault(candidate => candidate.Id == panel.Prefs.RouterModelId);
+            ShowProviderCards();
+            var storedDeepSeek = Native.ReadSecret(Native.KeyTarget) != null;
+            var storedRouter = Native.ReadSecret(Native.RouterKeyTarget) != null;
+            var provider = (string?)panel.State["provider"];
+            if (routerSelected)
+            {
+                var activeModel = (string?)panel.State["model"] ?? panel.Prefs.RouterModelId;
+                account.Text = !storedRouter ? "Not connected to 9router yet." : provider == "ninerouter"
+                    ? "Connected: 9router · " + (activeModel.Length > 0 ? activeModel : "no model selected")
+                    : "9router key saved. The background service is connecting…";
+                welcome.Visibility = storedRouter ? Visibility.Collapsed : Visibility.Visible;
+                routerKey.PlaceholderText = storedRouter ? "Key saved — leave blank to keep it, or type a new key" : "sk-… from the 9router dashboard";
+            }
+            else
+            {
+                account.Text = storedDeepSeek ? "Connected: dedicated API key (stored in Windows Credential Manager)" : provider != null ? "Connected: " + provider : "Not connected to DeepSeek yet.";
+                welcome.Visibility = storedDeepSeek ? Visibility.Collapsed : Visibility.Visible;
+            }
+            RouterSummary();
             looks.Items.Clear();
             foreach (var (tag, label) in new[] { ("bluebell", "Bluebell (Default)"), ("capsule", "Compact Capsule") }.Concat(Shelf.List(importing: importing).Select(s => ("skin:" + s[0], s[1]))))
                 looks.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
@@ -312,6 +386,98 @@ namespace Deepfall
             guideSkip.Visibility = officeStop == null && !installed ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        void ShowProviderCards()
+        {
+            var router = panel.Prefs.Provider == "ninerouter";
+            deepseekKeyCard.Visibility = router ? Visibility.Collapsed : Visibility.Visible;
+            routerCard.Visibility = router ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        void RouterSummary()
+        {
+            var count = panel.Prefs.RouterModels.Count;
+            var chosen = panel.Prefs.RouterModelId;
+            routerSummary.Text = chosen.Length == 0
+                ? (count == 0 ? "No models fetched yet. Select Fetch Available Models after entering the gateway URL." : "Choose a model from the list.")
+                : "Selected: " + chosen + (count > 0 ? "  ·  " + count + " computer-use capable models offered" : "");
+        }
+
+        // The gateway's /models reply populates the picker. A valid key is optional for this read on 9router,
+        // but the typed or stored key is sent when present, exactly like DSH's own Fetch available models.
+        async Task FetchModels()
+        {
+            var url = RouterCatalog.NormalizeUrl(routerUrl.Text);
+            if (url == null) { Say("Enter a valid http(s) gateway URL, such as " + RouterCatalog.DefaultUrl + "."); return; }
+            var typed = (routerKey.Password ?? "").Trim();
+            var credential = typed.Length > 0 ? typed : Native.ReadSecret(Native.RouterKeyTarget);
+            Say("Fetching available models from 9router…");
+            try
+            {
+                var (models, total) = await RouterCatalog.FetchModels(url, credential);
+                if (models.Count == 0)
+                {
+                    Say("9router returned " + total + " model" + (total == 1 ? "" : "s") + ", but none advertise both vision and tool calling.");
+                    return;
+                }
+                var chosen = RouterCatalog.Pick(models, panel.Prefs.RouterModelId);
+                panel.Prefs.RouterUrl = url;
+                panel.Prefs.RouterModels = models;
+                panel.Prefs.RouterModelId = chosen.Id;
+                panel.Prefs.RouterProfile = RouterCatalog.Profile(chosen);
+                panel.Prefs.Save();
+                filling = true;
+                routerUrl.Text = url;
+                routerModels.Items.Clear();
+                foreach (var m in models) routerModels.Items.Add(m);
+                routerModels.SelectedItem = models.First(m => m.Id == chosen.Id);
+                filling = false;
+                RouterSummary();
+                Say("Fetched " + total + " models · " + models.Count + " support vision and tools. Selected " + chosen.Id + ".");
+            }
+            catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is FormatException || e is InvalidOperationException)
+            {
+                Say("Could not fetch models from 9router: " + e.Message + " Make sure 9router is running at " + url + ".");
+            }
+        }
+
+        // Checks the key and chosen model with one tiny chat call, stores the key in Credential Manager,
+        // writes the selected profile for the plugin, and restarts the private host with the new environment.
+        async Task SaveRouter()
+        {
+            var url = RouterCatalog.NormalizeUrl(routerUrl.Text);
+            if (url == null) { Say("Enter a valid http(s) gateway URL, such as " + RouterCatalog.DefaultUrl + "."); return; }
+            if (!(routerModels.SelectedItem is RouterModel chosen))
+            {
+                Say(panel.Prefs.RouterModels.Count == 0 ? "Select Fetch Available Models first, then choose a model." : "Choose a model from the list first.");
+                return;
+            }
+            var typed = (routerKey.Password ?? "").Trim();
+            var credential = typed.Length > 0 ? typed : Native.ReadSecret(Native.RouterKeyTarget) ?? "";
+            if (credential.Length == 0) { Say("Enter your 9router API key first."); return; }
+            Say("Verifying the key and " + chosen.Id + " with 9router…");
+            try
+            {
+                await RouterCatalog.VerifyChat(url, credential, chosen.Id);
+            }
+            catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException)
+            {
+                Say(e is TaskCanceledException ? "9router did not answer within 60 seconds. The model may be busy; try again or choose another model." : "9router verification failed: " + e.Message);
+                return;
+            }
+            Native.SaveSecret(Native.RouterKeyTarget, credential);
+            routerKey.Password = "";
+            panel.Prefs.Provider = "ninerouter";
+            panel.Prefs.RouterUrl = url;
+            panel.Prefs.RouterModelId = chosen.Id;
+            panel.Prefs.RouterProfile = RouterCatalog.Profile(chosen);
+            panel.Prefs.Save();
+            panel.WriteModelConfig();
+            Say("Verified and saved. Restarting the background service with 9router and " + chosen.Id + ".");
+            welcome.Visibility = Visibility.Collapsed;
+            panel.RestartHost();
+            Refresh();
+        }
+
         // A free model-list call checks the key before it is stored, as the Mac does.
         async Task SaveKey()
         {
@@ -328,6 +494,9 @@ namespace Deepfall
             if (code != HttpStatusCode.OK) { Say("DeepSeek is temporarily not responding (" + (int)code + "). Try again in a moment."); return; }
             Native.SaveSecret(Native.KeyTarget, value);
             key.Password = "";
+            panel.Prefs.Provider = "deepseek";
+            panel.Prefs.Save();
+            panel.WriteModelConfig();
             Say("Verified and saved. Restarting the background service with the new key.");
             welcome.Visibility = Visibility.Collapsed;
             panel.RestartHost();

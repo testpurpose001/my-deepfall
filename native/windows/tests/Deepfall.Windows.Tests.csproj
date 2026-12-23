@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/Core.cs" Link="Core.cs" />
+    <Compile Include="../src/Router.cs" Link="Router.cs" />
     <Compile Include="../src/Native.cs" Link="Native.cs" />
     <Compile Include="../src/Skin.cs" Link="Skin.cs" />
     <!-- The pet's picture code needs WPF's imaging, part of .NET Framework: net48 only. -->

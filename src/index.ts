@@ -15,7 +15,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { checkRoutes, flashProvider, installThinking, isThinking, prepareFlash } from './model.ts'
+import { checkRoutes, configuredModel, connectingDetail, flashProvider, installRouterProvider, installThinking, isThinking, prepareFlash } from './model.ts'
 import { installPanel, ownBuild } from './panel.ts'
 import { openPanelSession } from './session.ts'
 import { installControl, unsent } from './control.ts'
@@ -114,6 +114,7 @@ const wallpaperTool = (set: (path: string, signal: AbortSignal) => Promise<strin
 })
 
 export function apply(ctx: Context) {
+  installRouterProvider(ctx)
   let session: Awaited<ReturnType<typeof openPanelSession>> | undefined
   let opening: Promise<Agent> | undefined
   let epoch = 0
@@ -241,7 +242,7 @@ export function apply(ctx: Context) {
     if (!enabled(agent)) return next()
     try { checkRoutes(ctx, modelSelection) }
     catch {
-      const text = 'The model settings were changed, so I am stopping. Restore Flash and the title and summary settings, then call me again.'
+      const text = 'The model settings were changed, so I am stopping. Restore the model selected in Deepfall settings and the title and summary settings, then call me again.'
       notices.set(agent, text)
       if (session?.agent === agent) panel.send({ type:'error', text })
       void controller.command(agent, 'pause').catch(() => notices.set(agent, 'Pause is not confirmed yet; check the current window.'))
@@ -277,7 +278,7 @@ export function apply(ctx: Context) {
       starting.delete(agent)
       if (action === 'resume' || action === 'redirect' || action === 'submit') {
         const current = agent.model.current()
-        if (!current) throw Error('Please select Flash first.')
+        if (!current) throw Error('Please select a model first.')
         checkRoutes(ctx, current)
       }
       await controller.command(agent, action, text, request.at, request.only)
@@ -460,7 +461,7 @@ export function apply(ctx: Context) {
       const access = !state.enabled ? 'The Computer Use component is not ready yet; wait a moment and try again.' : lacking
         ? guided ? 'Turn it on in System Settings as described on the onboarding page; the page will turn green automatically once it is on.' : 'Missing "' + lacking + '": enable it for DSH Computer Use in System Settings > Privacy & Security, then click Check again.'
         : 'Accessibility and Screen Recording are both enabled; to use voice, also allow microphone access.'
-      const account = configured ? '' : '\nNot signed in yet: sign in with your official DSH account, or set the key with the installer\'s --setup-key in a terminal.'
+      const account = configured ? '' : '\nNo model is connected yet: choose DeepSeek or 9router and add a key in Deepfall settings first.'
       panel.send({ type:(lacking || !configured) && !guided ? 'error' : 'reply', text:access + account })
       return
     }
@@ -491,7 +492,7 @@ export function apply(ctx: Context) {
       asked = n
     }
     if (action === 'submit' || stop) panel.send({type:'reply',text:''})
-    if (!opening && !session) panel.send({type:'status',phase:'active',detail:'Connecting to DeepSeek Flash…',next:true})
+    if (!opening && !session) panel.send({type:'status',phase:'active',detail:connectingDetail(),next:true})
     const agent = await activeAgent(mode === 'teach')
     if (revision !== epoch) return
     if (agent !== session?.agent) return stop && !session ? stopped() : undefined
@@ -511,7 +512,7 @@ export function apply(ctx: Context) {
     const provider = await flashProvider(ctx).catch(() => undefined)
     // The version this host really loaded, so the panel can tell a stale plugin from its own build, and the
     // package's own skins folder: the built-in pet ships once, here, never inside the app.
-    panel.send({ type:'state', provider, keychain:!!process.env.DEEPSEEK_API_KEY, cua:!!ctx.get('cuaAccess'), thinking:await thinking.get(), pluginVersion, pluginBuild:ownBuild, skinsDir })
+    panel.send({ type:'state', provider, model:configuredModel(), keychain:!!process.env.DEEPSEEK_API_KEY, routerKey:!!process.env.NINEROUTER_API_KEY, cua:!!ctx.get('cuaAccess'), thinking:await thinking.get(), pluginVersion, pluginBuild:ownBuild, skinsDir })
   }
   const pushPermissions = async () => {
     const state = await ctx.get('cuaAccess')?.systemStatus().catch(() => undefined)

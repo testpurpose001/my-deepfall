@@ -31,11 +31,11 @@
 
 - **Native on Mac and Windows.** The Mac build is a `.dmg` of about 12.4 MB, signed with an Apple Developer ID and notarized by Apple, universal for Apple Silicon and Intel. The Windows 10/11 (x64) installer is about 22 MB, with a portable build of about 14 MB. Double-click to install: no terminal and no administrator rights.
 - **Installs in mainland China without a proxy.** When it first sets up the background service or an extension, it tries the official registry and a public mirror in China (npmmirror) for a few seconds each, downloads from the faster one, switches over if one stalls, and checks every file against a locked manifest.
-- **Tuned for DeepSeek Flash.** Built around this one model: accurate clicks, fast runs, and it lets go the moment you step in. The interface is in English, and plain-language instructions work.
+- **Tuned for DeepSeek Flash, with an optional 9router gateway (Windows).** The original DeepSeek Flash route stays the default: accurate clicks, fast runs, and it lets go the moment you step in. On Windows, Settings › Model & Account can also use [9router](https://github.com/decolua/9router), a local OpenAI-compatible gateway: add its key, fetch the models it offers, and choose a vision-capable model. The interface is in English, and plain-language instructions work.
 - **You can watch every step, change course or stop.** The title bar shows, live, what the model says this step is doing, with “step N · X s”. Say one more sentence and it carries on with the change; say “Stop” or click Stop and it stops.
 - **Optional one-click office documents.** Install or remove the “office documents in place” extension from onboarding or Settings in one click. Batch edits to named Word, Excel and PowerPoint files then happen right in the files, and it reads, merges and creates PDFs too; without it, Deepfall works through the apps as usual. Its Python environment is not part of the main installer.
 - **Bluebell the desktop pet, or a minimal capsule.** By default an original pet called Bluebell lives on your desktop: she changes pose with each step, sends flowers flying when you rub her head, plays peekaboo when you drop her at a screen edge, and after 3 quiet minutes tucks herself in to sleep, using no power. Prefer something quieter? Right-click and switch to the minimal capsule.
-- **Runs on your computer, and stays restrained.** The panel and the background talk over private pipes, with no listening ports. Your key lives in the Mac keychain or Windows Credential Manager. Apps on your block list are off limits. Model calls go through your own DeepSeek API key, so you pay only for what you use.
+- **Runs on your computer, and stays restrained.** The panel and the background talk over private pipes, with no listening ports. Your keys live in the Mac keychain or Windows Credential Manager. Apps on your block list are off limits. Model calls go through your own DeepSeek API key or your own 9router gateway key, so you pay only for what you use.
 
 <p align="center">
   <img src="assets/hero-demo.gif" width="512" alt="Deepfall 0.21 promo preview: after one sentence, the AI pointer filters, sorts and stars rows on a web page, switches to TextEdit and types, creates a card in Contacts, and steps through =SUM formulas cell by cell in WPS; it also shows Bluebell turning see-through so your mouse stays free, falling asleep after 3 idle minutes, the pet and capsule looks, and the Windows build">
@@ -160,6 +160,17 @@ curl -fsSL https://github.com/kingcharleslzy-ai/deepfall/releases/latest/downloa
 
 Deepfall is free and open source. DeepSeek API usage may incur charges. Never paste a key into the panel's input box.
 
+### Use 9router as the provider (Windows, optional)
+
+The Windows settings window can route model calls through 9router instead of the official DeepSeek API. 9router is a separate local OpenAI-compatible gateway that you run and configure yourself.
+
+1. Open Settings › **Model & Account** and set **Provider** to **9router (local OpenAI-compatible gateway)**. The default gateway URL is `http://127.0.0.1:20128/v1`; change it if your 9router instance listens elsewhere. HTTPS gateways are also accepted.
+2. Paste the API key from the 9router dashboard into **9router API Key**. It is stored in Windows Credential Manager under `Deepfall/NineRouterApiKey`, never in `panel.json` or the model config file.
+3. Select **Fetch Available Models**. Deepfall reads `GET <gateway>/models` and lists only models that advertise both vision and tools, because desktop control needs screenshots. Each model's context window, output limit and thinking levels come from the gateway's listing.
+4. Choose a model from the list and select **Verify and Save**. Deepfall sends one tiny chat request with `max_tokens: 8` to check the key and the chosen model, stores the profile in `%LOCALAPPDATA%\Deepfall\Data\home\deepfall-model.json` (no key in that file), restarts its private background service with `NINEROUTER_API_KEY` in the child environment only, and routes tasks through DSH's built-in pi-ai adapter.
+
+The gateway receives the same task context as the official route: instructions, text read from target windows, screenshots and (with voice) spoken segments. 9router then forwards them to whichever upstream provider that model uses, so review 9router's own privacy terms as well. The plain HTTP default is suitable only for the loopback address; use HTTPS for a remote gateway. **Delete Key** removes the stored 9router key. Switching **Provider** back to **DeepSeek Flash (official)** restores the original route. The macOS panel currently keeps its original DeepSeek account pane.
+
 ### Permissions
 
 The onboarding's Permissions step takes you to grant **DSH Computer Use** Accessibility and Screen Recording, and each turns green once allowed. Where to find them differs between macOS versions, and the onboarding follows yours. **Deepfall** asks for the microphone separately. Typing works without it. You can check them any time in the settings window's Permissions pane.
@@ -231,7 +242,7 @@ macOS (`launchd`) keeps Deepfall's background process, started through the signe
 ## Permissions and privacy
 
 - **One consent.** Once macOS grants Accessibility and Screen Recording, Deepfall may read and control any app without asking app by app. Put apps you want left alone on the block list.
-- **What goes to DeepSeek.** Your instructions, text from app controls and screenshots of target windows. With voice, also the recordings of spoken segments. Keep passwords and verification codes out of the panel.
+- **What goes to your model provider.** Your instructions, text from app controls and screenshots of target windows go to DeepSeek on the official route, or through your configured 9router gateway on that route. With voice, the recordings of spoken segments go to DeepSeek for transcription. Keep passwords and verification codes out of the panel.
 - **What it will not do for you.** Passwords, verification codes, sign-ins and system permission prompts are yours alone. Deleting, paying, sending or installing happens only when your own words say so. It never force quits a desktop app you are using.
 - **Desktop, Downloads and Documents.** The first time it needs a file in one of these folders, macOS asks once on behalf of **Deepfall** and shows why. You can also click the optional Desktop, Documents and Downloads button on the onboarding permissions page to be asked for all three at once. After a refusal, the System Permissions pane leads you to System Settings to turn it back on. It only reads the file you named or the folder you asked it to tidy, and never looks through other folders to test access.
 - **Calendar and Reminders.** The first time it creates a reminder or an event, macOS asks once for Reminders and once for Calendar, on behalf of the **Deepfall** panel. After a refusal it does not ask again; you can change it in System Settings at any time.

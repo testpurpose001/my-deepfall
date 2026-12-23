@@ -63,6 +63,7 @@ namespace Deepfall
         IntPtr previous;
         readonly Stopwatch clock = Stopwatch.StartNew();
         public JObject State = new JObject();
+        public Prefs Prefs => prefs;
         public JArray Blocked = new JArray();
         public bool Animations = true;
         // The runtime's preparation or a failure to start, until the host answers: shown with cancel and retry on the account page.
@@ -315,7 +316,7 @@ namespace Deepfall
                 case "reply": if (text.Length > 0) ShowReply(text, false); else if (m["stopped"]?.Value<bool>() == true) Say("Stopped."); break;
                 case "done": Say("Done"); break;
                 // A session that never opened (no key, no account) leaves nothing running, as the Mac panel takes it.
-                case "error": if (detail == "Connecting to DeepSeek Flash…") phase = "off"; ShowReply(text, true); break;
+                case "error": if (detail.StartsWith("Connecting to ", StringComparison.Ordinal)) phase = "off"; ShowReply(text, true); break;
                 case "unsent": if (input.Text.Length == 0) input.Text = text; Say("That message wasn't sent and is still in the input box.", true); break;
                 case "voice":
                     if ((string?)m["id"] != pending || voice == null || !IsVisible) return;
@@ -512,7 +513,21 @@ namespace Deepfall
         }
         public string HotkeyText => prefs.Hotkey;
         public void SetAutostart(bool on) { Autostart.Set(on); prefs.StartAtSignIn = on; prefs.Save(); }
-        public void RestartHost() { hostUp = false; phase = "off"; Say("Restarting the background service…"); host.Restart(); }
+        public void RestartHost() { hostUp = false; phase = "off"; State = new JObject(); Say("Restarting the background service…"); host.Restart(); }
+        // The plugin reads this small file from DSH_HOME; the API key itself never enters the file.
+        public void WriteModelConfig()
+        {
+            System.IO.Directory.CreateDirectory(Paths.Home);
+            var router = Prefs.Provider == "ninerouter";
+            var config = new JObject
+            {
+                ["provider"] = router ? "ninerouter" : "deepseek",
+                ["model"] = router ? Prefs.RouterModelId : "deepseek-flash",
+                ["baseURL"] = Prefs.RouterUrl,
+            };
+            if (router && Prefs.RouterProfile != null) config["profile"] = Prefs.RouterProfile;
+            System.IO.File.WriteAllText(System.IO.Path.Combine(Paths.Home, "deepfall-model.json"), config.ToString(Newtonsoft.Json.Formatting.Indented));
+        }
         public void CancelPrepare() => host.Cancel();
         public void Quit()
         {

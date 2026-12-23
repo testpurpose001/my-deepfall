@@ -302,7 +302,7 @@ async function session(platform, { blocked = () => undefined, effort = 'off', te
     await on['agent/pre-step'][0]({ agent, signal, messages, turn: n, step: 1, modelSelection: sel }, async () => ({ kind: 'reject' }))
     const view = ctl.status(agent)
     let code
-    if (view.detail !== 'Flash is working on the current instruction.') for await (const c of on['llm/stream'][0]({ sessionId: 's1', signal, ...sel, messages: [] }, () => [][Symbol.iterator]()))
+    if (view.detail !== 'The model is working on the current instruction.') for await (const c of on['llm/stream'][0]({ sessionId: 's1', signal, ...sel, messages: [] }, () => [][Symbol.iterator]()))
       if (c.type === 'tool-call-delta') code = JSON.parse(c.argumentsDelta).code
     return { detail: view.detail, code }
   }
@@ -342,13 +342,13 @@ test('#574 later lines: the open shortcut and the warm read of the last app, Mac
   // The last app quits: the next short line goes to Flash as in a fresh session.
   mac.ops(['listApps', {}, [{ id: 'com.apple.Notes', name: 'Notes', isRunning: true, pid: 9 }]]); mac.end()
   assert.equal(mac.ctl.status(mac.agent).target, undefined)
-  assert.equal((await mac.line('Switch to Favorites')).detail, 'Flash is working on the current instruction.')
+    assert.equal((await mac.line('Switch to Favorites')).detail, 'The model is working on the current instruction.')
   // A new conversation starts with no warm target.
   for (const f of mac.on['agent/disposed']) f({ agent: mac.agent })
   await mac.ctl.command(mac.agent, 'start')
   assert.equal(mac.ctl.status(mac.agent).target, undefined)
   const win = await session('win32')
-  assert.equal((await win.line('Open Photos')).detail, 'Flash is working on the current instruction.')
+    assert.equal((await win.line('Open Photos')).detail, 'The model is working on the current instruction.')
   win.ops(...opened); win.end()
   assert.equal(win.ctl.status(win.agent).target, 'com.apple.Photos')
   Object.defineProperty(process, 'platform', { value: real })
@@ -413,7 +413,7 @@ test('#586 one step: a short line naming one stopped app opens it once, reads it
   mac.end()
   assert.equal(mac.ctl.status(mac.agent).target, 'com.apple.Notes')
   const winHost = await session('win32')
-  assert.equal((await winHost.line('Open Notes and take a note: buy milk')).detail, 'Flash is working on the current instruction.')
+    assert.equal((await winHost.line('Open Notes and take a note: buy milk')).detail, 'The model is working on the current instruction.')
   Object.defineProperty(process, 'platform', { value: real })
 })
 
@@ -427,14 +427,14 @@ test('#586 never started: a question, a denial, a choice, a blocked app, thinkin
     mac.end()
   }
   // Two apps named: no sole app, so a short line still goes to Flash.
-  assert.equal((await mac.line('Photos and Notes')).detail, 'Flash is working on the current instruction.')
+    assert.equal((await mac.line('Photos and Notes')).detail, 'The model is working on the current instruction.')
   mac.end()
   const blocked = await session('darwin', { blocked: app => app.id === 'com.apple.Notes' ? { name: 'Notes', id: 'com.apple.Notes' } : undefined })
   const b = await blocked.line('Open Notes and take a note: buy milk')
   assert.match(b.code, /dfDiscover\(/)
   assert.doesNotMatch(b.code, startArg)
   const thinking = await session('darwin', { effort: 'high' })
-  assert.equal((await thinking.line('Open Notes and take a note: buy milk')).detail, 'Flash is working on the current instruction.')
+    assert.equal((await thinking.line('Open Notes and take a note: buy milk')).detail, 'The model is working on the current instruction.')
   const teach = await session('darwin', { teach: true })
   const t = await teach.line('Open Notes and take a note: buy milk')
   assert.match(t.code, /,true\) : undefined/)
@@ -492,6 +492,67 @@ test('#586 pointer flights take 150 ms, the 300 ms keyboard quiet stays', () => 
   assert.match(block, /\n {10}config:\n(?: {12}#.*\n)? {12}timeoutMs: 150(?:\n|$)/)
   assert.equal(patch.match(/timeoutMs: \d+/g).join(), 'timeoutMs: 150')
   assert.equal(patch.match(/quietForMs: 300/g).length, 2)
+})
+
+test('9router: the saved gateway model becomes the active pi-ai route and the credential stays a reference', async () => {
+  const router = await load('router', 'win32')
+  const model = await load('model', 'win32')
+  const dir = mkdtempSync(join(tmpdir(), 'df-router-'))
+  const file = join(dir, 'deepfall-model.json')
+  const previous = process.env.DEEPFALL_MODEL_CONFIG
+  try {
+    assert.deepEqual(router.readModelConfig(file), { provider: 'deepseek', model: 'deepseek-flash', baseURL: 'http://127.0.0.1:20128/v1' })
+    const id = 'tokenrouter/deepseek/deepseek-v4.1-flash-1214-free'
+    const profile = { id, name: id, contextWindow: 1000000, maxTokens: 128000, input: ['text', 'image'],
+      reasoningEfforts: { off: null, low: 'low', medium: 'medium', high: 'high' } }
+    writeFileSync(file, JSON.stringify({ provider: 'ninerouter', model: id, baseURL: 'http://127.0.0.1:20128/v1/', profile }))
+    process.env.DEEPFALL_MODEL_CONFIG = file
+    const config = router.readModelConfig()
+    assert.equal(config.provider, 'ninerouter')
+    assert.equal(config.baseURL, 'http://127.0.0.1:20128/v1')
+    assert.deepEqual(config.profile, profile)
+    assert.equal(model.configuredModel(), id)
+    assert.equal(model.connectingDetail(), 'Connecting to 9router…')
+    assert.equal(model.isSupportedModel({ provider: 'ninerouter', model: id }), true)
+    assert.equal(model.isSupportedModel({ provider: 'deepseek-official', model: 'deepseek-flash' }), false)
+    assert.throws(() => model.checkRoutes({ get() { return undefined } }, { provider: 'deepseek-official', model: 'deepseek-flash' }), /pinned to the 9router model/)
+    model.checkRoutes({ get() { return undefined } }, { provider: 'ninerouter', model: id })
+    const registered = []
+    model.installRouterProvider({
+      inject(deps, cb) { assert.deepEqual(deps, ['piAiProviders']); cb({ piAiProviders: { register(provider, profile) { registered.push([provider, profile]); return () => {} } } }) },
+      logger: { warn() {} },
+    })
+    assert.equal(registered.length, 1)
+    assert.equal(registered[0][0], 'ninerouter')
+    assert.equal(registered[0][1].displayName, '9router')
+    assert.equal(registered[0][1].api, 'openai-completions')
+    assert.equal(registered[0][1].apiKeyEnv, 'NINEROUTER_API_KEY')
+    assert.equal(registered[0][1].baseURL, 'http://127.0.0.1:20128/v1')
+    assert.deepEqual(registered[0][1].models, [profile])
+    assert.equal(JSON.stringify(registered[0][1]).includes('sk-'), false)
+    const credentials = configured => ({ get(name) { return name === 'credentials' ? { describe: async () => ({ configured }) } : undefined } })
+    assert.equal(await model.flashProvider(credentials(true)), 'ninerouter')
+    assert.equal(await model.flashProvider(credentials(false)), undefined)
+    // A profile for another model (or one without image input) is refused; the panel's selected id stays authoritative.
+    writeFileSync(file, JSON.stringify({ provider: 'ninerouter', model: id, baseURL: 'http://127.0.0.1:20128/v1', profile: { ...profile, id: 'someone/else' } }))
+    assert.equal(router.readModelConfig().profile, undefined)
+    writeFileSync(file, JSON.stringify({ provider: 'ninerouter', model: id, baseURL: 'http://127.0.0.1:20128/v1', profile: { ...profile, input: ['text'] } }))
+    assert.equal(router.readModelConfig().profile, undefined)
+    // DeepSeek stays the default and its original route checks are unchanged.
+    delete process.env.DEEPFALL_MODEL_CONFIG
+    writeFileSync(file, JSON.stringify({ provider: 'deepseek', model: 'anything', profile }))
+    assert.deepEqual(router.readModelConfig(file), { provider: 'deepseek', model: 'deepseek-flash', baseURL: 'http://127.0.0.1:20128/v1' })
+  } finally {
+    if (previous === undefined) delete process.env.DEEPFALL_MODEL_CONFIG
+    else process.env.DEEPFALL_MODEL_CONFIG = previous
+    rmSync(dir, { recursive: true, force: true })
+  }
+  assert.equal(model.chooseEffort([{ id: 'off' }, { id: 'low' }, { id: 'high' }, { id: 'max' }], 'medium')?.id, 'high')
+  assert.equal(model.chooseEffort([{ id: 'off' }, { id: 'low' }, { id: 'high' }, { id: 'max' }], 'off')?.id, 'off')
+  assert.equal(model.chooseEffort([{ id: 'low' }, { id: 'high' }, { id: 'max' }], 'off'), undefined)
+  assert.equal(model.chooseEffort([{ id: 'high' }, { id: 'max' }], 'low')?.id, 'high')
+  assert.equal(model.chooseEffort([{ id: 'off' }], 'high')?.id, 'off')
+  Object.defineProperty(process, 'platform', { value: real })
 })
 
 test.after(() => rmSync(out, { recursive: true, force: true }))

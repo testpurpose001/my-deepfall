@@ -23,7 +23,7 @@ Engineering conventions for all contributors and coding agents. Read this entire
 | `src/blocklist.ts` | Storage and matching for the user's denylist |
 | `src/voice.ts` | Push-to-talk: handles only the temporary audio recorded by the panel itself and hands it to DSH speech transcription |
 | `src/dfoffice.py` | Helper functions for in-place Word document editing that fill two gaps in `python-docx` (import-only) |
-| `src/model.ts` | Model selection (fixed to DeepSeek Flash) and account source |
+| `src/model.ts`, `src/router.ts` | Model selection: official DeepSeek Flash, or the vision model chosen from the optional 9router gateway; the native panel stores that choice in `deepfall-model.json` |
 | `src/instant.ts` | Local quick commands matched on the whole utterance; anything that does not match goes to the planner |
 | `src/exp-log.ts` | Benchmark statistics logging, off by default |
 | `native/main.swift`, `native/Info.plist` | The native panel. Built as a universal `arm64` + `x86_64` binary, signed, and packaged into `lib/panel-bundle` (no `.app` suffix, so a second Deepfall does not show up in Spotlight; the installer copies it to `Deepfall.app`) |

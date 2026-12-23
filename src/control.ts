@@ -21,6 +21,7 @@ import { appNames, discover, helpers, dropHelpers, named, program, type Front } 
 import { instant, knownId, tentative, type Instant } from './instant.ts'
 import { refusal, type Blocklist, type Known } from './blocklist.ts'
 import { expLog, expOn } from './exp-log.ts'
+import { isSupportedModel } from './model.ts'
 import { closedTail, pick, snapshot, teachGate, unmark, type Mark, type Teach } from './teach.ts'
 import { win, winHelpers, winKilling, winLaunching, winOpen, winPick, winScripting } from './win.ts'
 
@@ -116,8 +117,7 @@ const queued = (agent: Agent) => agent.inbox.nextTurn.length > 0 ||
 const pending = 'There is still an old instruction queued; remove it from the queue before continuing.'
 // A one-tap action is only ever a new task, never a redirect or continuation.
 export const unsent = 'Something is still in progress, so this shortcut action was not sent.'
-const flash = (model?: { provider: string, model: string }) =>
-  model?.model === 'deepseek-flash' && ['deepseek-account', 'deepseek-official'].includes(model.provider)
+const flash = (model?: { provider: string, model: string } | null) => isSupportedModel(model)
 const digest = (...parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex')
 
 // Reading, office documents, web lookups and foreground commands stay with
@@ -415,7 +415,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
   function checkReady(agent: Agent) {
     if (agent.status !== 'idle') throw new Error('Stop the current task first.')
     if (queued(agent)) throw new Error(pending)
-    if (!flash(agent.model.current())) throw new Error('Only the official DeepSeek Flash is supported; please switch back to it.')
+    if (!flash(agent.model.current())) throw new Error('The model was changed outside Deepfall. Switch back to the model selected in Deepfall settings before continuing.')
     if (!ctx.get('cuaPrograms') || !ctx.tools.get(program, agent)) {
       throw new Error('Automatic computer control is not enabled yet; turn it on before I can act.')
     }
@@ -592,7 +592,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
       }
       if (fresh.id === s.redirectId) delete s.redirectId
     }
-    show(s, 'active', !s.step.local ? 'Flash is working on the current instruction.' : s.step.local.summary ? 'Handling the explicit instruction locally.' : 'Reading the target window.')
+    show(s, 'active', !s.step.local ? 'The model is working on the current instruction.' : s.step.local.summary ? 'Handling the explicit instruction locally.' : 'Reading the target window.')
     let decision = await next()
     if (decision.kind !== 'reject') {
       await offload(agent, !!fresh && !s.needsRead)

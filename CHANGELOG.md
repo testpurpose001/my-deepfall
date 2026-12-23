@@ -4,6 +4,13 @@
 
 What changed for people using Deepfall, newest first. The date under each heading is the release date (UTC), and the link next to it is that release's page with its installers. Versions before 0.14.0 are on the [releases page](https://github.com/kingcharleslzy-ai/deepfall/releases).
 
+## English edition: 9router provider support (Windows)
+
+- **Use 9router keys and models without editing config files.** Settings › Model & Account now has a Provider choice: DeepSeek Flash (official) or 9router's local OpenAI-compatible gateway (`http://127.0.0.1:20128/v1` by default).
+- **Fetch Available Models.** The 9router card reads the gateway's `/models` list, keeps only models advertising both vision and tools for screenshot-based computer use, and fills a Model picker with each model's context window, output cap and thinking levels.
+- **Verified and stored safely.** Verify and Save checks the key and chosen model with one tiny chat call, stores the 9router key in Windows Credential Manager (`Deepfall/NineRouterApiKey`), writes only the non-secret model profile to `deepfall-model.json`, and restarts the private background host with the key in its child environment. The plugin registers the selected route through DSH's built-in pi-ai adapter.
+- **DeepSeek stays the default.** With no provider selected, the original official DeepSeek Flash flow is unchanged. The macOS settings panel still uses its existing DeepSeek account controls.
+
 ## What's new in 0.22.0
 
 <sub>2026-12-23 · [v0.22.0](https://github.com/kingcharleslzy-ai/deepfall/releases/tag/v0.22.0)</sub>
