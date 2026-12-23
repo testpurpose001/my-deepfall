@@ -1,6 +1,6 @@
 import AppKit
 
-// 只指不点: one frame around the control the plugin named and its short line beside it, in a window that never
+// Point, don't click: one frame around the control the plugin named and its short line beside it, in a window that never
 // takes a click, the keyboard or a screen capture. It follows its window while that only moves, and goes at the
 // first real press or scroll, a resize, a closed or hidden window, another app in front, or after 15 seconds.
 // Nothing here is reported to the plugin: it never counts as the user's activity or idleness.

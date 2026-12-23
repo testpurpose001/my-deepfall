@@ -19,7 +19,7 @@ import { win, winCwd, winIdentity } from './win.ts'
 const cwd = win ? winCwd() : '/tmp/deepfall-cwd'
 // dsh-system-prompt PERSONA_PREFIX_SECTION; importing the value would bundle the package.
 const persona = 'deployment:persona-prefix'
-const identity = win ? winIdentity : '你是 Deepfall，在用户的 Mac 上替用户操作桌面应用的助手。按用户在悬浮窗里的原话，直接在眼前的应用里完成任务，并用一两句纯文本回复已核实的结果。'
+const identity = win ? winIdentity : "You are Deepfall, an assistant that operates desktop apps on the user's Mac on their behalf. Follow the user's exact words in the floating panel, complete the task directly in the app in front of them, and reply in one or two plain-text sentences with the verified result."
 // Sections this panel keeps: identity, computer use (DSH and Deepfall), the
 // program SDK and the guidance of tools it allows. Others are emptied, which
 // withdraws them; restricted tools already drop their own guidance.
@@ -48,7 +48,7 @@ export async function openPanelSession(ctx: Context, own: ToolDefinition[] = [],
   const loader = ctx.get('loader')
   const defaults = ctx.get('agentDefaultModel')
   const service = ctx.get('sessionData')
-  if (!loader || !defaults || !service) throw Error('DSH 标准会话服务尚未就绪，请稍后再试。')
+  if (!loader || !defaults || !service) throw Error('The standard DSH session services are not ready yet; try again later.')
   const load = async (scope: Context, list: [string, object?][]) => {
     for (const [name, config] of list) scope.plugin(loader.unwrapExports(await loader.import(`@deepseek-ai/dsh-${name}`)), config)
   }

@@ -26,9 +26,9 @@ function field(config: unknown, name: string) {
 
 export function checkRoutes(ctx: Context, selection: Readonly<ModelSelection>) {
   const { provider } = selection
-  if (!native.has(provider) || selection.model !== model) throw Error('本次任务仅支持官方 DeepSeek Flash。')
+  if (!native.has(provider) || selection.model !== model) throw Error('This task supports only official DeepSeek Flash.')
   const entries = ctx.get('loader')?.entries()
-  if (!entries) throw Error('无法核实 DSH 模型配置。')
+  if (!entries) throw Error('Unable to verify the DSH model configuration.')
   let found = false
   for (const row of entries) {
     if (row.disabled) continue
@@ -37,17 +37,17 @@ export function checkRoutes(ctx: Context, selection: Readonly<ModelSelection>) {
     if (name === native.get(provider)) {
       const url = field(config, 'baseURL') || ctx.get('launchEnvironment')?.get('DEEPSEEK_BASE_URL')?.value ||
         process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com/anthropic'
-      if (new URL(url).origin !== 'https://api.deepseek.com') throw Error('请选择 DeepSeek 官方服务地址。')
+      if (new URL(url).origin !== 'https://api.deepseek.com') throw Error('Please use the official DeepSeek service endpoint.')
       found = true
     }
     // The panel mounts its own summarizer, which follows the session's model.
     if (!/^@deepseek-ai\/dsh-session-title-.*-llm$/.test(name)) continue
     const target = field(config, 'model'), source = field(config, 'provider')
     if ((target || source) && (target !== model || source !== provider)) {
-      throw Error('标题或摘要另设了其他模型，请改为跟随当前会话。')
+      throw Error('A different model is set for titles or summaries; make them follow the current session.')
     }
   }
-  if (!found) throw Error('当前环境没有启用官方 Flash 模型服务。')
+  if (!found) throw Error('The official Flash model service is not enabled in this environment.')
 }
 
 // The isolated profile defaults to the API route even for account-only users.
@@ -80,7 +80,7 @@ export function installThinking(ctx: Context) {
       schema: z.object({ thinking: z.enum(thinkingLevels) }) as unknown as ZodType<{ thinking: Thinking }>, initial: { thinking: standard } } }))
     domain = opened as unknown as typeof domain
     value = domain!.global.get().thinking
-  })().catch(e => ctx.logger.warn('Deepfall 思考等级读取失败：%s', e))
+  })().catch(e => ctx.logger.warn('Failed to read the Deepfall thinking level: %s', e))
   ctx.effect(() => () => { void loaded.then(() => domain?.close()) }, 'deepfall: close settings')
   return {
     get: async () => { await loaded; return value },
@@ -91,13 +91,13 @@ export function installThinking(ctx: Context) {
 export async function prepareFlash(ctx: Context, agent: Agent, signal: AbortSignal, thinking: Thinking = 'off') {
   const current = agent.model.current()?.provider
   const provider = !current || current === 'deepseek-official' ? await flashProvider(ctx) : current
-  if (!provider) throw Error('还没连上 DeepSeek：在 Deepfall 设置里填好 API Key，或先登录 DeepSeek 官方账号。')
+  if (!provider) throw Error('Not connected to DeepSeek yet: enter an API key in Deepfall settings or sign in to your official DeepSeek account first.')
   const target: ModelSelection = { provider, model }
   checkRoutes(ctx, target)
   const listed = await ctx.llm.listModels(provider)
-  if (!listed.some(m => m.id === model)) throw Error('未找到 Flash，请检查 DeepSeek 账号、API Key 和网络。')
+  if (!listed.some(m => m.id === model)) throw Error('Flash was not found; check your DeepSeek account, API key, and network.')
   const info = await ctx.llm.resolveModelInfo(provider, model, signal)
-  if (!info.inputModalities?.includes('image')) throw Error('当前 Flash 配置未提供图像输入。')
+  if (!info.inputModalities?.includes('image')) throw Error('The current Flash configuration does not provide image input.')
   // DSH lists the model's own efforts from least to most (DeepSeek: off, low,
   // high, max); the four levels take them in order, the highest when fewer.
   const efforts = info.reasoning?.efforts ?? []

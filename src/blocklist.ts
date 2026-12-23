@@ -29,7 +29,7 @@ export const pickApps = (rows: unknown) => (Array.isArray(rows) ? rows as { id?:
   .map(r => ({ id: r?.id, name: r?.displayName ?? r?.name }))
   .filter((r): r is { id: string, name: string } => typeof r.id === 'string' && typeof r.name === 'string' && r.name.trim() !== '')
   .slice(0, picks)
-export const refusal = (name: string) => '「' + name + '」在你的禁止名单里，我就不动它啦。'
+export const refusal = (name: string) => '「' + name + '」 is on your block list, so I\'ll leave it alone.'
 
 // Same storage as DSH's own application permissions (dsh-cua permission-store):
 // one domain global per profile, so the list survives restarts of the host.
@@ -39,14 +39,14 @@ export function installBlocklist(ctx: Context, catalog: () => readonly Known[], 
   let queue: Promise<unknown> = Promise.resolve()
   const loaded = (async () => {
     const storage = ctx.get('storageDomain')
-    if (!storage) return ctx.logger.warn('Deepfall 禁止名单无法持久保存，本次仅在内存中生效。')
+    if (!storage) return ctx.logger.warn('The Deepfall block list cannot be saved to disk; changes will last only in memory for this session.')
     const opened = await storage.open(defineDomain({ name: 'deepfall_blocklist', version: 1, tables: {}, global: {
       // DSH validates with parse/safeParse only; the mini build keeps the bundle small.
       schema: z.object({ apps: z.array(entry) }) as unknown as ZodType<{ apps: Blocked[] }>, initial: { apps: [] } } }))
     domain = opened as unknown as typeof domain
     apps = [...domain!.global.get().apps]
     changed(apps)
-  })().catch(e => ctx.logger.warn('Deepfall 禁止名单读取失败：%s', e))
+  })().catch(e => ctx.logger.warn('Failed to read the Deepfall block list: %s', e))
   ctx.effect(() => () => { void loaded.then(() => domain?.close()) }, 'deepfall: close blocklist')
 
   // Running and discovered applications seen in this host, by selector.
@@ -85,8 +85,8 @@ export function installBlocklist(ctx: Context, catalog: () => readonly Known[], 
     add(name: string, id?: string) {
       const item = resolve(id ?? name)
       if (id) { item.id = id; if (name.trim()) item.name = name.trim() }
-      if (!item.name) throw Error('请输入应用名称或标识。')
-      if (matches(self, item)) throw Error('Deepfall 自身已默认禁止操作。')
+      if (!item.name) throw Error('Enter an app name or identifier.')
+      if (matches(self, item)) throw Error('Deepfall itself is blocked from operation by default.')
       if (apps.some(e => (e.id && item.id && fold(e.id) === fold(item.id)) || fold(e.name) === fold(item.name)))
         return Promise.resolve(apps)
       return save([...apps, item])

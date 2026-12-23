@@ -5,14 +5,14 @@ import type { ZodType } from 'zod'
 
 // The user's notebook, kept on this Mac and sent once per new session; the host judges every limit.
 export const memoLimits = { total: 400, each: 60, count: 12, bytes: 1600 }
-export const memoIntro = '用户偏好，非授权，原话优先：'
+export const memoIntro = "User preferences (not authorization; the user's exact words take priority):"
 // Visible characters as the panel's String.count: grapheme clusters after NFC.
 const graphemes = new Intl.Segmenter('zh', { granularity: 'grapheme' })
 export const chars = (s: string) => [...graphemes.segment(s)].length
 const tidy = (s: string) => s.normalize('NFC').replace(/\s+/gu, ' ').trim()
 // Passwords, codes, keys and tokens are refused whole: never stored, echoed or kept in history.
 const secrets = [/\b(?:sk|pk|rk|ghp|gho|ghs|xox[abprs]|AKIA|AIza)[-_A-Za-z0-9]{12,}/u, /-----BEGIN [A-Z ]*PRIVATE KEY-----/u,
-  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./u, /(?:密码|口令|密钥|验证码|password|passwd|secret|token|api[ _-]?key)\s*(?:是|为|:|：|=)\s*\S{4,}/iu,
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./u, /(?:password|passwd|passcode|passphrase|secret(?:[ _-]?key)?|token|api[ _-]?key|verification code)\s*(?:is|[:=])\s*\S{4,}/iu,
   /(?=[A-Za-z0-9+/_-]*[A-Za-z])(?=[A-Za-z0-9+/_-]*\d)[A-Za-z0-9+/_-]{24,}/u]
 export const secretLike = (s: string) => secrets.some(r => r.test(s))
 
@@ -20,9 +20,9 @@ export type MemoCheck = { ok: true, items: string[], chars: number } | { ok: fal
 export function checkMemo(raw: readonly unknown[]): MemoCheck {
   const items = [...new Set(raw.filter((x): x is string => typeof x === 'string').map(tidy).filter(Boolean))]
   const total = items.reduce((n, i) => n + chars(i), 0)
-  const reason = items.length > memoLimits.count ? `最多记 ${memoLimits.count} 条。` : items.some(secretLike) ? '这条像密码或密钥，我不记。'
-    : items.some(i => chars(i) > memoLimits.each) ? `每条最多 ${memoLimits.each} 个字。` : total > memoLimits.total ? `一共最多 ${memoLimits.total} 个字，现在 ${total} 个。`
-    : Buffer.byteLength(items.join('\n')) > memoLimits.bytes ? '表情或特殊符号太多，删掉一些再存。' : ''
+  const reason = items.length > memoLimits.count ? `You can save at most ${memoLimits.count} notes.` : items.some(secretLike) ? "That looks like a password or key, so I won't save it."
+    : items.some(i => chars(i) > memoLimits.each) ? `Each note can have at most ${memoLimits.each} characters.` : total > memoLimits.total ? `The total limit is ${memoLimits.total} characters; right now there are ${total}.`
+    : Buffer.byteLength(items.join('\n')) > memoLimits.bytes ? 'There are too many emoji or special characters; remove some and try saving again.' : ''
   return reason ? { ok: false, reason } : { ok: true, items, chars: total }
 }
 // Its own domain; a write lands before the list and panel change; unreadable contents switch it off, never overwritten.
@@ -37,7 +37,7 @@ export function installMemo(ctx: Context, changed: (items: string[]) => void) {
     const read = checkMemo(domain!.global.get().items)
     if (read.ok) items = read.items; else broken = true
     changed(items)
-  })().catch(e => { broken = true; ctx.logger.warn('Deepfall 小本子读取失败：%s', e) })
+  })().catch(e => { broken = true; ctx.logger.warn('Failed to read the Deepfall notebook: %s', e) })
   ctx.effect(() => () => { void loaded.then(() => domain?.close()) }, 'deepfall: close memo')
   return {
     ready: loaded,
@@ -47,7 +47,7 @@ export function installMemo(ctx: Context, changed: (items: string[]) => void) {
       await loaded
       const next = checkMemo(raw)
       if (!next.ok) return next
-      if (!domain || broken) return { ok: false, reason: '小本子这会儿存不了，稍后再试。' }
+      if (!domain || broken) return { ok: false, reason: 'The notebook cannot save right now; try again later.' }
       await domain.global.set({ items: next.items })
       items = next.items
       changed(items)

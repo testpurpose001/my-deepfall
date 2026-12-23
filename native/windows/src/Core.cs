@@ -39,7 +39,7 @@ namespace Deepfall
         public string Appearance = "bluebell";
         public bool MascotAnimate = true;
         public PetPlace MascotPos = new PetPlace();
-        // The sizes chosen in settings (#618), the same values as on the Mac: the pet "small", "standard" or "large" (蓝铃 96, 128
+        // The sizes chosen in settings (#618), the same values as on the Mac: the pet "small", "standard" or "large" (Bluebell 96, 128
         // or 168 DIP) and the panel "compact", "standard" or "large"; missing in older files, or anything else, is standard.
         public string MascotSize = "standard", BarSize = "standard";
         public static readonly Dictionary<string, double> PetSizes = new Dictionary<string, double> { ["small"] = 0.75, ["standard"] = 1, ["large"] = 1.3125 },

@@ -67,10 +67,10 @@ export function installPanel(ctx: Context, receive: (message: Message) => Promis
   // Releases the running panel's pipes, also when the host stops before the panel's close arrives.
   let release: (() => void) | undefined
   function start() {
-    if (process.platform !== 'darwin' && !win) throw Error('顶部悬浮窗仅适用于 Mac。')
+    if (process.platform !== 'darwin' && !win) throw Error('The floating panel is only available on Mac.')
     const bundle = win ? own : panelApp()
     if (!bundle) {
-      ctx.logger.info('已装的 Deepfall.app 更新，交给它升级后台。')
+      ctx.logger.info('A newer Deepfall.app is installed; handing over to it to upgrade the host.')
       process.kill(process.pid, 'SIGTERM')
       return
     }
@@ -101,9 +101,9 @@ export function installPanel(ctx: Context, receive: (message: Message) => Promis
     }
     const { stdin, stdout } = app
     child = app
-    app.once('error', e => ctx.logger.warn('Deepfall 面板未启动：%s', e.message))
+    app.once('error', e => ctx.logger.warn('Deepfall panel failed to start: %s', e.message))
     const lines = createInterface({ input: stdout, crlfDelay: Infinity })
-    lines.once('error', () => ctx.logger.warn('Deepfall 面板通信中断。'))
+    lines.once('error', () => ctx.logger.warn('Deepfall panel communication was interrupted.'))
     lines.on('line', line => {
       if (child !== app) return
       let msg: Message
@@ -128,7 +128,7 @@ export function installPanel(ctx: Context, receive: (message: Message) => Promis
         return
       }
       void receive(msg).catch(error => {
-        if (child === app) send({ type: 'error', text: error instanceof Error ? error.message : '操作未完成。' })
+        if (child === app) send({ type: 'error', text: error instanceof Error ? error.message : 'The operation did not complete.' })
       })
     })
     const clean = () => {
@@ -148,7 +148,7 @@ export function installPanel(ctx: Context, receive: (message: Message) => Promis
       for (const done of scans.values()) done()
       if (app !== child) return
       child = undefined
-      void ended().catch(() => ctx.logger.warn('悬浮窗关闭后无法确认已停稳。'))
+      void ended().catch(() => ctx.logger.warn('Could not confirm a clean stop after the floating panel closed.'))
       // The panel is this headless host's only surface: without it, exit cleanly.
       // Windows has no signals: emit DSH's own SIGTERM shutdown instead of terminating at once.
       if (win) process.emit('SIGTERM')
@@ -191,7 +191,7 @@ export function installPanel(ctx: Context, receive: (message: Message) => Promis
     })
   }
   // Clipboard delivery: '' once written, the helper's reason, or undefined when it never answered.
-  const clip = (as: string, path: string) => child?.stdin.writable ? ask({ type: 'clip', as, path }, 4000) : Promise.resolve('悬浮窗未运行，无法使用剪贴板。')
+  const clip = (as: string, path: string) => child?.stdin.writable ? ask({ type: 'clip', as, path }, 4000) : Promise.resolve('The floating panel is not running; the clipboard is unavailable.')
   const clipRestore = () => send({ type: 'clipRestore' })
   // A reminder or calendar event written by the signed app, which holds the EventKit grant; JSON text, or undefined.
   const schedule = (item: object, signal: AbortSignal) => child?.stdin.writable ? ask({ type: 'schedule', ...item }, 60000, signal) : Promise.resolve(undefined)

@@ -1,110 +1,109 @@
-# AGENTS.md — Deepfall 工程规范
+# AGENTS.md — Deepfall Engineering Standards
 
-给所有贡献者和编码代理（coding agents）看的工程约定。动手前先读完本文件，再读 `README.md`。
-This file is the engineering contract for contributors and coding agents. Read it before changing anything.
+Engineering conventions for all contributors and coding agents. Read this entire file before making any changes, then read `README.md`.
 
-## 1. 定位与核心原则
+## 1. Positioning and Core Principles
 
-- **是什么**：Deepfall 是面向 macOS 和 Windows 的原生桌面控制应用（Mac 是 `Deepfall.app`，Windows 是 `native/windows` 下的托盘应用）。它跑在一个独立、无界面的 DSH（DeepSeek Harness）进程里，用 DeepSeek Flash 操作用户眼前的应用，目标是接近实时桌面代理的速度和尽量简洁的体验。
-- **先复用，后自写**：优先使用 DSH 官方内置能力（`dsh-base`、`dsh-cua`、`dsh-speech-to-text-deepseek`、`dsh-config-editor`、`dsh-tool-document` 等）和 macOS 原生框架。DSH 或系统已经提供的能力，不在本仓重造。
-- **不打单应用补丁**：不为某一个应用写特例分支。问题出在通用环节（读窗口、定位、输入、核对）就在通用环节修一次。
-- **授权模型**：默认且唯一的一次总授权，加一份由用户手动维护的禁止名单（`src/blocklist.ts`）。没有逐应用确认弹窗，不要加回来。Deepfall 自己的窗口永远排除在可操作范围之外。
-- **系统级权限归属**：辅助功能、屏幕录制归 DSH 共享辅助程序；麦克风归 `Deepfall.app`。不要让别的进程去申请这些权限，也不要新增权限种类。
-- **隐私**：实验日志只记数字、工具名和方法名，不记提示词、回复、控件文字、窗口标题或文件路径。新增日志字段时遵守同一条线。
+- **What it is**: Deepfall is a native desktop control application for macOS and Windows (on Mac it is `Deepfall.app`; on Windows it is the tray app under `native/windows`). It runs inside a standalone, headless DSH (DeepSeek Harness) process and uses DeepSeek Flash to operate the application in front of the user, aiming for near-real-time desktop-agent speed with as simple an experience as possible.
+- **Reuse before writing your own**: Prefer DSH's official built-in capabilities (`dsh-base`, `dsh-cua`, `dsh-speech-to-text-deepseek`, `dsh-config-editor`, `dsh-tool-document`, etc.) and native macOS frameworks. Do not re-implement in this repository anything DSH or the OS already provides.
+- **No per-app patches**: Do not write special-case branches for a single application. If the problem lives in a common stage (reading windows, grounding, input, verification), fix it once in that common stage.
+- **Authorization model**: A single, default-and-only blanket authorization plus a denylist maintained by hand by the user (`src/blocklist.ts`). There is no per-app confirmation dialog; do not bring one back. Deepfall's own windows are always excluded from the operable range.
+- **System-level permission ownership**: Accessibility and screen recording belong to the DSH shared helper; the microphone belongs to `Deepfall.app`. Do not let any other process request these permissions, and do not add new permission types.
+- **Privacy**: Experiment logs record only numbers, tool names, and method names; never prompts, replies, control text, window titles, or file paths. New log fields must follow the same line.
 
-## 2. 目录与关键模块
+## 2. Directory and Key Modules
 
-| 路径 | 作用 |
+| Path | Role |
 | --- | --- |
-| `src/index.ts` | 插件入口，装配各模块，接入 DSH 会话与首次使用确认 |
-| `src/control.ts` | 任务主循环：规划、执行、改口、停止、截图与上下文管理 |
-| `src/desktop.ts` | 桌面读写的本地程序片段（窗口发现、无障碍树读取、点击与输入） |
-| `src/session.ts` | 独立会话的创建、恢复与日志检查 |
-| `src/panel.ts` | 与原生小窗通信，拉起并托管 `Deepfall.app` |
-| `src/blocklist.ts` | 用户禁止名单的存储与匹配 |
-| `src/voice.ts` | 按住说话：只处理小窗自己录的临时音频，交给 DSH 语音转写 |
-| `src/dfoffice.py` | Word 文档原地编辑的辅助函数，补 `python-docx` 的两处缺口（只供导入） |
-| `src/model.ts` | 模型选择（固定 DeepSeek Flash）与账号来源 |
-| `src/instant.ts` | 整句匹配的本地快捷指令，匹配不上就交给规划器 |
-| `src/exp-log.ts` | 基准测试统计记录，默认关闭 |
-| `native/main.swift`、`native/Info.plist` | 原生小窗。编译成 `arm64` + `x86_64` 双架构，签名后打包到 `lib/panel-bundle`（不带 `.app` 后缀，避免聚焦里出现第二个 Deepfall；安装时拷成 `Deepfall.app`） |
-| `cua.patch.yml`、`cordis.patch.yml` | 对 DSH 配置的声明式补丁，随包分发 |
-| `bin/deepfall` | 命令行入口（`run`、`install`、`start`、`stop`、`status`、`uninstall`） |
-| `packaging/install.sh` | 一键安装与升级脚本，按 `SHA256SUMS` 校验发布包 |
+| `src/index.ts` | Plugin entry point: wires up the modules and connects to the DSH session and first-run confirmation |
+| `src/control.ts` | Main task loop: planning, execution, change of mind, stopping, screenshots, and context management |
+| `src/desktop.ts` | Local procedure snippets for reading and writing the desktop (window discovery, accessibility-tree reading, clicking, and typing) |
+| `src/session.ts` | Creating, resuming, and log-checking the standalone session |
+| `src/panel.ts` | Talks to the native panel, launches and supervises `Deepfall.app` |
+| `src/blocklist.ts` | Storage and matching for the user's denylist |
+| `src/voice.ts` | Push-to-talk: handles only the temporary audio recorded by the panel itself and hands it to DSH speech transcription |
+| `src/dfoffice.py` | Helper functions for in-place Word document editing that fill two gaps in `python-docx` (import-only) |
+| `src/model.ts` | Model selection (fixed to DeepSeek Flash) and account source |
+| `src/instant.ts` | Local quick commands matched on the whole utterance; anything that does not match goes to the planner |
+| `src/exp-log.ts` | Benchmark statistics logging, off by default |
+| `native/main.swift`, `native/Info.plist` | The native panel. Built as a universal `arm64` + `x86_64` binary, signed, and packaged into `lib/panel-bundle` (no `.app` suffix, so a second Deepfall does not show up in Spotlight; the installer copies it to `Deepfall.app`) |
+| `cua.patch.yml`, `cordis.patch.yml` | Declarative patches to the DSH configuration, shipped with the package |
+| `bin/deepfall` | Command-line entry point (`run`, `install`, `start`, `stop`, `status`, `uninstall`) |
+| `packaging/install.sh` | One-step install and upgrade script; verifies the release package against `SHA256SUMS` |
 
-`lib/` 是构建产物，不进版本库，不要手改。
+`lib/` is build output, is not checked into version control, and must not be edited by hand.
 
-## 3. 构建、签名与发版
+## 3. Building, Signing, and Releasing
 
-**构建会改变签名。** `npm run build` 会先删掉 `lib/`，重新编译并重新签名 `lib/panel-bundle`。二进制哈希一变，系统会要求用户重新允许麦克风。所以：
+**Building changes the signature.** `npm run build` first deletes `lib/`, then recompiles and re-signs `lib/panel-bundle`. Once the binary hash changes, the OS will ask the user to allow the microphone again. Therefore:
 
-- 发版验证通过后直接 `npm pack`，不要为了“保险”再重建一次；
-- 只改文档时不需要构建。
+- After release verification passes, run `npm pack` directly; do not rebuild again "just to be safe";
+- Documentation-only changes do not need a build.
 
-**改了代码必须全部通过：**
+**After changing code, all of the following must pass:**
 
 1. `npm run build`
-2. `lipo -info lib/panel-bundle/Contents/MacOS/Deepfall`（必须同时含 `arm64` 和 `x86_64`）
+2. `lipo -info lib/panel-bundle/Contents/MacOS/Deepfall` (must include both `arm64` and `x86_64`)
 3. `codesign -v lib/panel-bundle`
-4. `tsc --noEmit --strict`（0 错）
+4. `tsc --noEmit --strict` (0 errors)
 5. `sh -n bin/deepfall packaging/install.sh`
-6. 用宿主的 `--dump-config` 导出合并后的配置（0 警告）
+6. Export the merged configuration with the host's `--dump-config` (0 warnings)
 
-**发版：**
+**Releasing:**
 
-- 版本号、`README.md` / `README.en.md` 里的下载链接、安装命令三处保持一致；
-- 必须同步创建 GitHub Release，并附三件资产：`dsh-flash-control-<ver>.tgz`、`install.sh`、`SHA256SUMS`；
-- 已发布的标签和资产不改、不重传。有问题就发下一个补丁版本。
+- Keep the version number, the download links in `README.md`, and the install command consistent in all three places;
+- A GitHub Release must be created at the same time, with three assets attached: `dsh-flash-control-<ver>.tgz`, `install.sh`, `SHA256SUMS`;
+- Published tags and assets are not modified or re-uploaded. If something is wrong, ship the next patch release.
 
-## 4. 已实测证伪的做法（请勿重复踩）
+## 4. Approaches Tested and Proven Not to Work (Do Not Repeat)
 
-下面每一条都实际试过并且失败了。除非你带来新的实测数据，否则不要再提。
+Every item below has actually been tried and failed. Do not bring them up again unless you have new, measured data.
 
-**模型与上下文**
+**Model and context**
 
-- 不要引入本地 4B–7B 视觉或定位模型：16GB 机型上内存和延迟都吃紧。
-- 不要把 `temperature` 压到 0.2：Flash 会陷入长时间空输出循环。
-- 不要在一个任务内早于 24 张截图就激进卸图：会击穿前缀 KV 缓存，反而更慢更贵。
-- DeepSeek Flash 每张图约 1024 词元是服务端硬上限，不存在额外的高清 `detail` 开关，别去找。
+- Do not introduce a local 4B–7B vision or grounding model: on 16GB machines both memory and latency are too tight.
+- Do not push `temperature` down to 0.2: Flash gets stuck in long empty-output loops.
+- Do not aggressively evict images before 24 screenshots within a task: it breaks the prefix KV cache and ends up slower and more expensive.
+- DeepSeek Flash's ~1024 tokens per image is a server-side hard cap; there is no extra high-resolution `detail` switch, so do not go looking for one.
 
-**定位与操作**
+**Grounding and interaction**
 
-- 不要用 macOS 27 的 `GenerateIterativeSegmentationRequest` 给扁平 UI 图标做点位吸附：容易把整块背景吞进去。
-- 不要设计自定义的 JSON 操作 DSL。
-- 不要让模型自己写 JSON `verify` 核对清单。
-- 不要把办公文件复制到 `/tmp` 再编辑：原地处理。
+- Do not use macOS 27's `GenerateIterativeSegmentationRequest` for point snapping on flat UI icons: it tends to swallow the entire background.
+- Do not design a custom JSON action DSL.
+- Do not have the model write its own JSON `verify` checklist.
+- Do not copy office files to `/tmp` to edit them: process them in place.
 
-**小窗与输入**
+**Panel and input**
 
-- 不要给小窗挂 `.listenOnly` 的 `CGEventTap`：会带来系统“输入监控”权限风险。要监测用户的物理操作，改用零权限的硬件输入空闲时间接口。
+- Do not attach a `.listenOnly` `CGEventTap` to the panel: it carries the risk of triggering the system's "Input Monitoring" permission. To monitor the user's physical activity, use the zero-permission hardware input idle-time interface instead.
 
-## 5. 电脑控制分层规范（长期有效）
+## 5. Computer Control Layering Specification (Standing Policy)
 
-新能力、提速或修复先判断落在哪一层，只在该层的共用入口改一次。
+When adding a capability, improving speed, or fixing a bug, first decide which layer it belongs to, and change only the shared entry point of that layer once.
 
-| 层 | 管什么 | 由谁提供 |
+| Layer | Covers | Provided by |
 | --- | --- | --- |
-| 1 通用桌面操作 | 读窗口、定位、输入、核对，以及菜单、文件面板、粘贴、开场预读、动作后补读等通用助手 | DSH `cua_run_code` 与本仓 `src/desktop.ts` 助手 |
-| 2 通用本机执行 | 命令行、只读文件、网页搜索与抓取、办公文件库 | DSH 官方工具与已批准的办公环境 |
-| 3 受控系统接口 | 经签名小窗调用的苹果公开框架：现有提醒事项与日历写入、当前屏幕壁纸两个入口 | `Deepfall.app` |
-| 4 可插拔扩展 | 长尾和垂直能力：限定来源的技能、用户主动选择的单个服务 | DSH 自带技能与 MCP 客户端，默认不连接 |
+| 1 General desktop operations | Reading windows, grounding, input, verification, plus shared helpers such as menus, file panels, pasting, opening pre-reads, and post-action re-reads | DSH `cua_run_code` and this repo's `src/desktop.ts` helpers |
+| 2 General local execution | Command line, read-only files, web search and fetching, office file library | Official DSH tools and the approved office environment |
+| 3 Controlled system interfaces | Apple public frameworks invoked through the signed panel: the two existing entry points, Reminders and Calendar writes, and the current screen wallpaper | `Deepfall.app` |
+| 4 Pluggable extensions | Long-tail and vertical capabilities: source-restricted skills, individual services the user explicitly selects | DSH built-in skills and the MCP client, not connected by default |
 
-十条长期规矩：
+Ten standing rules:
 
-1. **先定结果。** 用户指定操作方式就照做；否则以能核实的最终结果选最短路径：界面交互走第 1 层，文件和计算走第 2 层，系统专有能力按第 7 条，长尾接入按第 8 条。
-2. **先查现成。** 在议题写明卡在观察、定位、输入、核对还是选路，依次查本仓、宿主、系统、已装依赖和成熟实现。重复失败先查旧改动，只修共用入口并移除被替代的补丁。
-3. **禁止按题选路。** 核心不按软件名、网址、特定标题、例句或固定按键剧本分派，只按控件能力、控件状态和执行结果分派。应用身份只用于锁定目标、用户备注和授权边界。
-4. **按实际请求算预算。** 默认核心超过 16 个模型可选工具、3,300 字公共规则，或同档固定输入（系统文字、完整工具声明、助手说明、自动注入）超过上一版基线，必须先精简或给出净收益例外。挪位置不算精简。
-5. **一次观察尽量复用。** 普通定位默认约 400 节点、约 4,000 字以内；已拿到的完整结果不再同范围重读。截断和不可读必须说明，可针对目标扩读、正文分页或看图，旧编号不跨快照使用。
-6. **助手只承诺一个可核实的状态变化。** 优先调用宿主原语，目标不唯一不猜，状态已满足不再执行；等待有截止并响应停止，写入结果不明先核对，不盲目重试。
-7. **系统接口逐项准入。** 每个“对象 × 动作 × 权限范围”分别证明公开接口、现有路线缺口、实际收益和受控回读。现有两个入口冻结为基线，新增或扩大同审，没有自动名额；新增系统权限种类由所有者决定。
-8. **扩展默认不连接。** 只加载明确选定的技能或服务，目录、显式调用和实际执行范围一致；普通任务不继承扩展工具或说明，扩展故障不阻断核心；新增外发范围由所有者决定。
-9. **尊重停止和拒绝。** 沿用一次总授权、禁止名单和系统本人授权；停止、接管、改口后不继续旧动作，被拒绝不换路绕过；已提交的动作先核实，分清已生效、未生效和结果未知。
-10. **用现有旧例验证。** 选同能力不同实现的旧例和无关旧例，比较结果、首次有效动作、总时间、失败和最慢一轮，授权等待单列。只有单应用证据不宣称通用，未实测不报提速，不新增测试门禁。
+1. **Decide the outcome first.** If the user specifies how to do it, follow that; otherwise choose the shortest path to a verifiable final result: UI interaction goes through layer 1, files and computation through layer 2, dedicated system capabilities per rule 7, long-tail integrations per rule 8.
+2. **Check what already exists first.** State in the issue whether you are stuck on observation, grounding, input, verification, or routing, and check in order: this repo, the host, the OS, installed dependencies, and mature implementations. After repeated failures, check earlier changes first, fix only the shared entry point, and remove the patches they replaced.
+3. **No routing by task.** The core does not dispatch by software name, URL, specific title, example sentence, or fixed keystroke script; it dispatches only by control capability, control state, and execution result. Application identity is used only for locking onto targets, user notes, and authorization boundaries.
+4. **Budget against the actual request.** If the default core exceeds 16 model-selectable tools, 3,300 characters of shared rules, or fixed inputs at the same tier (system text, full tool declarations, helper instructions, auto-injected content) exceed the previous version's baseline, you must first slim them down or justify a net-benefit exception. Moving things around does not count as slimming down.
+5. **Reuse each observation as much as possible.** Default ordinary grounding stays around 400 nodes and about 4,000 characters; a complete result already obtained is not re-read over the same range. Truncation and unreadability must be stated; you may read wider for the target, paginate the body text, or look at the image, but old IDs are never reused across snapshots.
+6. **Helpers promise only one verifiable state change.** Prefer host primitives; do not guess when the target is not unique; do not execute when the state is already satisfied; waits have deadlines and respond to stop; when a write's outcome is unclear, verify first and do not retry blindly.
+7. **System interfaces are admitted item by item.** For each "object × action × permission scope", separately demonstrate a public interface, the gap in existing routes, the actual benefit, and controlled read-back. The two existing entry points are frozen as the baseline; new ones or expansions go through the same review, with no automatic quota; new system permission types are decided by the owner.
+8. **Extensions are not connected by default.** Load only explicitly selected skills or services, with the catalog, explicit invocation, and actual execution scope in agreement; ordinary tasks do not inherit extension tools or instructions, and extension failures do not block the core; new outbound scope is decided by the owner.
+9. **Respect stop and refusal.** Follow the existing single blanket authorization, the denylist, and the system's own user authorization; after a stop, takeover, or change of mind, do not continue old actions, and when refused do not route around it; actions already submitted are verified first, distinguishing those that took effect, those that did not, and those with unknown outcomes.
+10. **Validate against existing precedents.** Pick precedents with the same capability but a different implementation, plus unrelated precedents, and compare the result, first effective action, total time, failures, and slowest turn; list authorization waits separately. Evidence from a single application is not claimed as general; do not report speedups without measurement, and do not add new test gates.
 
-## 6. 提交与协作
+## 6. Committing and Collaboration
 
-- 一次改动只做一件事，保持最小、可回退。顺手发现的其他问题开议题，不混进同一次提交。
-- 提交说明写清楚用户可见的变化，而不是罗列改了哪些文件。
-- 提交、议题和文档里不要出现个人路径、账号、密钥或任何本机环境信息。
-- 路线图和待办以本仓的 GitHub 议题为准。
+- One change does one thing; keep it minimal and reversible. File an issue for any other problem you notice along the way instead of mixing it into the same commit.
+- Commit messages should clearly describe the user-visible change rather than listing which files changed.
+- Commits, issues, and documentation must not contain personal paths, accounts, keys, or any local environment information.
+- The roadmap and to-dos are tracked in this repo's GitHub issues.

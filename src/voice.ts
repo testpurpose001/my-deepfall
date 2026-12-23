@@ -9,14 +9,14 @@ import { voiceDir, win } from './win.ts'
 // Only the panel's own recordings: deepfall-voice-<uuid>.wav in the user's temp folder.
 const recording = /^deepfall-voice-[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\.wav$/i
 // DSH's SpeechFailureCode, worded for the panel; host diagnostics and paths stay out.
-const busy = '这会儿没听清，过一下再说一遍，或者直接打字。'
+const busy = "I didn't catch that—try again in a moment, or just type it."
 const failures: Record<string, string> = {
-  'sign-in-required': '语音识别需要先登录 DeepSeek 或配置 API 密钥。',
-  'api-key-invalid': 'DeepSeek API 密钥无效，请检查后再试。',
-  'quota-exceeded': 'DeepSeek 账户余额不足，语音识别暂不可用。',
-  'invalid-audio': '录音太长或格式不对（最长 120 秒），请再说一次。',
+  'sign-in-required': 'Speech recognition needs you to sign in to DeepSeek or configure an API key first.',
+  'api-key-invalid': 'The DeepSeek API key is invalid; check it and try again.',
+  'quota-exceeded': 'Your DeepSeek account is out of credit; speech recognition is unavailable right now.',
+  'invalid-audio': 'The recording is too long or in the wrong format (120 seconds max); please say it again.',
   'rate-limited': busy,
-  'timeout': '语音识别超时，请检查网络后再试。',
+  'timeout': 'Speech recognition timed out; check your network and try again.',
   'service-unavailable': busy,
   'service-error': busy,
 }
@@ -31,16 +31,16 @@ const temporary = () => folders ??= Promise.all((win ? [voiceDir()] : [tmpdir(),
 export async function hear(speech: Context['speechToText'] | undefined, path: string, signal: AbortSignal)
   : Promise<{ text: string } | { error: string }> {
   if (!recording.test(basename(path)) || !(await temporary()).includes(await realpath(dirname(path)).catch(() => ''))) {
-    return { error: '录音文件无效，请再说一次。' }
+    return { error: 'The recording file is invalid; please say it again.' }
   }
   let audio: Uint8Array
   try {
     const info = await lstat(path)
-    if (!info.isFile() || info.size > 8 << 20) return { error: '录音太长或格式不对（最长 120 秒），请再说一次。' }
+    if (!info.isFile() || info.size > 8 << 20) return { error: 'The recording is too long or in the wrong format (120 seconds max); please say it again.' }
     audio = await readFile(path)
-  } catch { return { error: '录音文件无效，请再说一次。' } }
+  } catch { return { error: 'The recording file is invalid; please say it again.' } }
   finally { await unlink(path).catch(() => {}) }
-  if (!speech) return { error: '语音识别没有启用。' }
+  if (!speech) return { error: 'Speech recognition is not enabled.' }
   try {
     const { text } = await speech.transcribe(speech.resolve({ audio }), signal)
     // Empty transcripts are normal during continuous listening. Acknowledge
@@ -48,6 +48,6 @@ export async function hear(speech: Context['speechToText'] | undefined, path: st
     return { text: text.trim() }
   } catch (error) {
     const code = (error as { name?: string, code?: string })?.name === 'SpeechTranscriptionError' ? (error as { code: string }).code : ''
-    return { error: failures[code] ?? '语音识别没有完成，请再说一次。' }
+    return { error: failures[code] ?? 'Speech recognition did not finish; please say it again.' }
   }
 }

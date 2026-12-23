@@ -14,7 +14,7 @@ enum Host {
     static var child: pid_t = 0
 
     static func run(_ argv: [String]) -> Never {
-        guard !argv.isEmpty else { fputs("用法：Deepfall --host <deepfall 脚本> run\n", stderr); exit(64) }
+        guard !argv.isEmpty else { fputs("Usage: Deepfall --host <deepfall script> run\n", stderr); exit(64) }
         var attr: posix_spawnattr_t? = nil
         posix_spawnattr_init(&attr)
         // TERM and INT are ignored here only for the dispatch sources: the host gets
@@ -38,7 +38,7 @@ enum Host {
         let rc = posix_spawn(&child, "/bin/sh", nil, &attr, cArgs, environ)
         cArgs.forEach { free($0) }
         posix_spawnattr_destroy(&attr)
-        guard rc == 0 else { fputs("Deepfall 后台没有启动：\(String(cString: strerror(rc)))\n", stderr); exit(70) }
+        guard rc == 0 else { fputs("Deepfall background failed to start: \(String(cString: strerror(rc)))\n", stderr); exit(70) }
         let exited = DispatchSource.makeProcessSource(identifier: child, eventMask: .exit, queue: .main)
         exited.setEventHandler { reap() }
         exited.resume()

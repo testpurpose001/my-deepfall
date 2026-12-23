@@ -176,13 +176,13 @@ public class PetTests
         var src = Folder();
         Png(Path.Combine(src, "sit.png"), 512, 256);
         File.WriteAllText(Path.Combine(src, "run.exe"), "MZ");
-        File.WriteAllText(Path.Combine(src, "skin.json"), new JObject { ["name"] = "猫", ["author"] = "me", ["license"] = "CC0", ["run"] = "run.exe",
+        File.WriteAllText(Path.Combine(src, "skin.json"), new JObject { ["name"] = "Café", ["author"] = "me", ["license"] = "CC0", ["run"] = "run.exe",
             ["states"] = new JObject { ["idle"] = new JObject { ["file"] = "sit.png", ["columns"] = 2, ["count"] = 2, ["ms"] = 200 } } }.ToString());
         var id = Shelf.Install(src, (_, __, ___) => throw new InvalidOperationException(), shelf);
         var dir = Shelf.Folder("skin:" + id, shelf)!;
         Assert.Equal(new[] { "idle.png", "skin.json" }, Directory.GetFiles(dir).Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal));
         Assert.Null(Skin.Manifest(dir)!["run"]);
-        Assert.Equal(new[] { id, "猫", "me", "CC0" }, Shelf.List(shelf).Single());
+        Assert.Equal(new[] { id, "Café", "me", "CC0" }, Shelf.List(shelf).Single());
         // A single PNG becomes idle.
         var one = Folder();
         Png(Path.Combine(one, "pet.png"), 200, 200);
@@ -192,7 +192,7 @@ public class PetTests
         // pet.json: the cutter gets its atlas and size and writes the strips; the manifest names every classic row.
         var pet = Folder();
         Png(Path.Combine(pet, "sheet.png"), 1536, 2288);
-        File.WriteAllText(Path.Combine(pet, "pet.json"), "{\"displayName\":\"狗\",\"spriteVersionNumber\":2,\"spritesheetPath\":\"sheet.png\"}");
+        File.WriteAllText(Path.Combine(pet, "pet.json"), "{\"displayName\":\"Dog\",\"spriteVersionNumber\":2,\"spritesheetPath\":\"sheet.png\"}");
         var cut = Shelf.Install(pet, (atlas, tall, stage) =>
         {
             Assert.Equal(2288, tall);
@@ -262,7 +262,7 @@ public class PetTests
         Assert.All(Skin.Steps.Values, v => Assert.Equal("working", Skin.Fallback(v)));
         foreach (var a in new[] { "picked_up", "petted", "peek_side", "sleep", "night_lamp", "eating", "bubble", "stretch", "wait" }) Assert.Equal("idle", Skin.Fallback(a));
         Assert.True(Pet.Busy("working") && Pet.Busy("typing") && Pet.Busy("sweating") && !Pet.Busy("idle") && !Pet.Busy("done"));
-        // 蓝铃 ships all 21, one WebP each, sleep played once.
+        // Bluebell ships all 21, one WebP each, sleep played once.
         var m = Skin.Manifest(Path.Combine(Repo(), "skins", "bluebell"))!;
         var states = (JObject)m["states"]!;
         Assert.Equal(Skin.Acts.OrderBy(a => a), states.Properties().Select(p => p.Name).OrderBy(a => a));
@@ -345,7 +345,7 @@ public class PetTests
     [Fact]
     public void BothMenusOfferTheMacsReadyMadeLine()
     {
-        Assert.Equal("看看我在忙啥", Pet.Glance);
+        Assert.Equal("What am I up to", Pet.Glance);
         var repo = Repo();
         Assert.Contains("Item(Pet.Glance, Ui.SymbolRegular.Eye24, panel.Glance)", File.ReadAllText(Path.Combine(repo, "native", "windows", "src", "App.cs")));
         Assert.Contains("Submit(Pet.GlanceLine, true)", File.ReadAllText(Path.Combine(repo, "native", "windows", "src", "Panel.cs")));

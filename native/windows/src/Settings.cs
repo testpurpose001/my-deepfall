@@ -26,18 +26,18 @@ namespace Deepfall
         readonly Ui.TextBox hotkey = new Ui.TextBox { IsReadOnly = true, Width = 180, ClearButtonEnabled = false, TextAlignment = TextAlignment.Center, Cursor = Cursors.Hand };
         readonly Ui.ToggleSwitch autostart = new Ui.ToggleSwitch(), animations = new Ui.ToggleSwitch();
         readonly TextBlock account = Note("");
-        readonly Ui.InfoBar welcome = new Ui.InfoBar { Title = "欢迎使用 Deepfall", Message = "先连上 DeepSeek：填好 API Key 点「验证并保存」，之后按唤醒快捷键呼出小窗，说话或打字都行。",
+        readonly Ui.InfoBar welcome = new Ui.InfoBar { Title = "Welcome to Deepfall", Message = "Connect DeepSeek first: enter your API key and select Verify and Save. Then press the wake shortcut to bring up the panel and speak or type.",
             IsOpen = true, IsClosable = false, Severity = Ui.InfoBarSeverity.Informational, Margin = new Thickness(0, 0, 0, 12) };
         readonly Ui.PasswordBox key = new Ui.PasswordBox { PlaceholderText = "sk-…", Margin = new Thickness(0, 12, 0, 12) };
         // The runtime's preparation (or a failure to start) as the status line has it, with cancel and retry.
         readonly TextBlock prep = Note("");
         readonly Ui.CardControl prepCard;
         readonly StackPanel blocked = new StackPanel(), found = new StackPanel();
-        readonly Ui.TextBox search = new Ui.TextBox { PlaceholderText = "输入应用名，如 计算器、记事本", Icon = Look.Icon(Ui.SymbolRegular.Search24), Height = 36, VerticalContentAlignment = VerticalAlignment.Center };
+        readonly Ui.TextBox search = new Ui.TextBox { PlaceholderText = "Enter an app name, such as Calculator or Notepad", Icon = Look.Icon(Ui.SymbolRegular.Search24), Height = 36, VerticalContentAlignment = VerticalAlignment.Center };
         readonly Ui.InfoBar note = new Ui.InfoBar { IsOpen = false, IsClosable = true, Severity = Ui.InfoBarSeverity.Informational, Margin = new Thickness(28, 0, 28, 16) };
         // The theme as three segments in one track: follow Windows, light, dark; the pet's and the panel's sizes the same way (#618).
-        readonly (string choice, RadioButton button)[] themes = Segments("theme", (Theme.Follow, "跟随系统"), (Theme.Light, "浅色"), (Theme.Dark, "深色")),
-            petSizes = Segments("pet", ("small", "小"), ("standard", "标准"), ("large", "大")), barSizes = Segments("bar", ("compact", "紧凑"), ("standard", "标准"), ("large", "宽大"));
+        readonly (string choice, RadioButton button)[] themes = Segments("theme", (Theme.Follow, "Follow System"), (Theme.Light, "Light"), (Theme.Dark, "Dark")),
+            petSizes = Segments("pet", ("small", "Small"), ("standard", "Standard"), ("large", "Large")), barSizes = Segments("bar", ("compact", "Compact"), ("standard", "Standard"), ("large", "Large"));
         string? asked;
         // The look: which one, whether it moves, where its pictures come from; an import running keeps its staging folder.
         readonly ComboBox looks = new ComboBox { MinWidth = 200 };
@@ -59,7 +59,7 @@ namespace Deepfall
         public Settings(PanelWindow panel)
         {
             this.panel = panel;
-            Title = "Deepfall 设置"; Width = 840; Height = 520; MinWidth = 720; MinHeight = 480;
+            Title = "Deepfall Settings"; Width = 840; Height = 520; MinWidth = 720; MinHeight = 480;
             WindowStartupLocation = WindowStartupLocation.CenterScreen; ResizeMode = ResizeMode.CanMinimize;
             ExtendsContentIntoTitleBar = true; WindowBackdropType = Ui.WindowBackdropType.Mica; WindowCornerPreference = Ui.WindowCornerPreference.Round;
             FontFamily = Look.Font;
@@ -71,7 +71,7 @@ namespace Deepfall
                 if (k is Key.LeftAlt or Key.RightAlt or Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin) return;
                 var gesture = string.Join("+", new[] { (ModifierKeys.Control, "Ctrl"), (ModifierKeys.Alt, "Alt"), (ModifierKeys.Shift, "Shift"), (ModifierKeys.Windows, "Windows") }
                     .Where(m => Keyboard.Modifiers.HasFlag(m.Item1)).Select(m => m.Item2).Concat(new[] { k.ToString() }));
-                Say(Hotkey.Valid(gesture) && panel.SetHotkey(gesture) ? "唤醒快捷键改成了 " + gesture + "。" : gesture + " 用不了（要带 Ctrl 或 Alt，且没被别的程序占用）。");
+                Say(Hotkey.Valid(gesture) && panel.SetHotkey(gesture) ? "Wake shortcut changed to " + gesture + "." : gesture + " can't be used. Include Ctrl or Alt, and make sure no other app is using it.");
                 hotkey.Text = panel.HotkeyText;
             };
             autostart.Click += (_, __) => panel.SetAutostart(autostart.IsChecked == true);
@@ -80,62 +80,62 @@ namespace Deepfall
             search.KeyDown += (_, e) => { if (e.Key == Key.Enter) Find(); };
             looks.SelectionChanged += (_, __) => { if (!filling && looks.SelectedItem is ComboBoxItem { Tag: string look } && look != panel.Appearance) panel.SetLook(look); };
             motion.Click += (_, __) => panel.Motion = motion.IsChecked == true;
-            drop = Act("删除这个皮肤", DropSkin);
-            officeAct = Act("一键安装", Office, true);
+            drop = Act("Remove This Skin", DropSkin);
+            officeAct = Act("Install Now", Office, true);
             officeTick.Tick += (_, __) => OfficeState();
             Closed += (_, __) => officeTick.Stop();
-            var officeCard = Card(Ui.SymbolRegular.DocumentEdit24, "办公文档直编（Word / Excel / PPT）", "可选扩展：装好后，你点名的 Word、表格和演示文稿可以直接在文件里批量修改，一次改完更准。下载约 35 MB，占用约 110 MB，安装版和便携版共用，卸载 Deepfall 时保留，只在这里卸载", officeAct);
+            var officeCard = Card(Ui.SymbolRegular.DocumentEdit24, "Direct Office Editing (Word / Excel / PPT)", "Optional extension: once installed, it can edit the Word documents, spreadsheets, and presentations you name directly in place in a single batch for more accurate results. Downloads about 35 MB and uses about 110 MB. Shared by installed and portable builds, kept when Deepfall is uninstalled, and removable only here.", officeAct);
             ((StackPanel)officeCard.Header!).Children.Add(officeNote);
-            guideAct = Act("顺手安装", Office, true);
-            guideSkip = Act("暂不安装，立即开始", () => { guide!.Visibility = Visibility.Collapsed; Say("以后随时可在「体验」页一键安装办公文档直编。"); });
+            guideAct = Act("Install Now", Office, true);
+            guideSkip = Act("Skip for Now", () => { guide!.Visibility = Visibility.Collapsed; Say("You can install Direct Office Editing anytime from the Experience page."); });
             // The buttons a little apart from the line above them, with the note shown or not.
             var guideRow = Row(guideAct, guideSkip);
             guideRow.Margin = new Thickness(0, 8, 0, 0);
-            guide = new Ui.Card { Margin = new Thickness(0, 0, 0, 4), Visibility = Visibility.Collapsed, Content = Stack(Header("可选：办公文档直编（Word / Excel / PPT）",
-                "装上后可直接精准排版 Word、写带公式的 Excel、改 PPT，约需 30 秒，以后随时可在「体验」页装卸。等运行环境 1/3～3/3 准备好后点「顺手安装」，也可以跳过直接用"), guideNote, guideRow) };
+            guide = new Ui.Card { Margin = new Thickness(0, 0, 0, 4), Visibility = Visibility.Collapsed, Content = Stack(Header("Optional: Direct Office Editing (Word / Excel / PPT)",
+                "Once installed, you can precisely format Word documents, build Excel sheets with formulas, and edit PowerPoint slides. Installation takes about 30 seconds, and you can add or remove it anytime on the Experience page. Once runtime setup finishes, click Install Now, or skip it and start using Deepfall right away."), guideNote, guideRow) };
             foreach (var (choice, button) in themes) button.Checked += (_, __) => { if (choice != panel.ThemeChoice) panel.SetTheme(choice); };
             foreach (var (choice, button) in petSizes) button.Checked += (_, __) => { if (choice != panel.PetSize) panel.PetSize = choice; };
             foreach (var (choice, button) in barSizes) button.Checked += (_, __) => { if (choice != panel.BarSize) panel.BarSize = choice; };
 
-            Page("general", "常规", Ui.SymbolRegular.Settings24,
-                Card(Ui.SymbolRegular.Keyboard24, "唤醒快捷键", "点一下右边的框，再按新组合，要带 Ctrl 或 Alt", hotkey),
-                Card(Ui.SymbolRegular.Power24, "登录 Windows 时自动启动", Autostart.Installed ? "开机后 Deepfall 在托盘待命，按快捷键就能叫出小窗" : "便携版不写入开机启动项，要开机自启请用安装版", autostart));
+            Page("general", "General", Ui.SymbolRegular.Settings24,
+                Card(Ui.SymbolRegular.Keyboard24, "Wake Shortcut", "Click the box on the right, then press the new combination. It must include Ctrl or Alt.", hotkey),
+                Card(Ui.SymbolRegular.Power24, "Start When I Sign In to Windows", Autostart.Installed ? "After sign-in, Deepfall waits in the tray. Press the shortcut to open the panel." : "Portable copies don't add a startup entry. Use the installed version to start at sign-in.", autostart));
             var keyCard = new Ui.Card { Margin = new Thickness(0, 0, 0, 4), Content = Stack(
-                Header("API Key", "只存进 Windows 凭据管理器，不写文件"), key,
-                Row(Act("验证并保存", async () => await SaveKey(), true),
-                    Act("删除密钥", () => { Native.DeleteSecret(Native.KeyTarget); Say("密钥已删除。"); panel.RestartHost(); }),
-                    new Ui.HyperlinkButton { Content = "去 DeepSeek 开放平台拿 Key", NavigateUri = "https://platform.deepseek.com/api_keys" })) };
-            prepCard = Card(Ui.SymbolRegular.ArrowDownload24, "运行环境与后台", "第一次打开要联网下载约 173 MB（运行环境和 DeepSeek 官方后台引擎），装好后长期复用；下载时可以先填 Key",
-                Row(Act("取消", panel.CancelPrepare), Act("重试", panel.RestartHost)));
+                Header("API Key", "Stored only in Windows Credential Manager, never written to a file"), key,
+                Row(Act("Verify and Save", async () => await SaveKey(), true),
+                    Act("Delete Key", () => { Native.DeleteSecret(Native.KeyTarget); Say("Key deleted."); panel.RestartHost(); }),
+                    new Ui.HyperlinkButton { Content = "Get a Key from DeepSeek", NavigateUri = "https://platform.deepseek.com/api_keys" })) };
+            prepCard = Card(Ui.SymbolRegular.ArrowDownload24, "Runtime & Background Service", "On first launch, Deepfall downloads about 173 MB (the runtime and the official DeepSeek background engine) and reuses it from then on. You can enter your key while it downloads.",
+                Row(Act("Cancel", panel.CancelPrepare), Act("Retry", panel.RestartHost)));
             ((StackPanel)prepCard.Header!).Children.Add(prep);
-            Page("account", "DeepSeek 账号", Ui.SymbolRegular.PersonCircle24, welcome, prepCard, Card(Ui.SymbolRegular.PlugConnected24, "连接状态", null, account), keyCard, guide);
-            var find = Act("查找", Find, true);
+            Page("account", "DeepSeek Account", Ui.SymbolRegular.PersonCircle24, welcome, prepCard, Card(Ui.SymbolRegular.PlugConnected24, "Connection Status", null, account), keyCard, guide);
+            var find = Act("Search", Find, true);
             find.Height = 36;
             find.Margin = new Thickness(8, 0, 0, 0);
             var searchRow = new DockPanel { Margin = new Thickness(0, 4, 0, 8) };
             DockPanel.SetDock(find, Dock.Right);
             searchRow.Children.Add(find);
             searchRow.Children.Add(search);
-            Page("blocklist", "禁止名单", Ui.SymbolRegular.HandLeft24,
-                Subtitle("名单里的应用 Deepfall 一律不碰"), new Ui.Card { Content = blocked, Padding = new Thickness(16, 8, 16, 8) },
-                Subtitle("添加应用"), Note("从电脑上的应用里挑，名字与 Windows 显示的一致。"), searchRow, found);
-            Page("experience", "体验", Ui.SymbolRegular.Sparkle24,
-                Card(Ui.SymbolRegular.Emoji24, "桌面形象", "蓝铃住在桌面右下角，点它打字、拖它挪地方，拖到左右或上边会躲起来探头；右键是菜单。输入条和回复贴着它弹出", looks),
-                Card(Ui.SymbolRegular.ResizeLarge24, "桌宠大小", "立刻生效；极简胶囊下换回蓝铃或皮肤后按这个大小显示", Track(petSizes)),
-                Card(Ui.SymbolRegular.TextFontSize24, "悬浮条大小", "输入条和回复整体放大或收紧，立刻生效", Track(barSizes)),
-                Card(Ui.SymbolRegular.Play24, "动起来", "关掉只留静止的一帧；锁屏、睡眠、全屏和 Windows 关掉动画效果时也会自动停下", motion),
-                new Ui.CardControl { Icon = Look.Icon(Ui.SymbolRegular.FolderAdd24, 20), Header = Stack(new TextBlock { Text = "皮肤", FontSize = 14 }, source), Content = Row(drop, Act("导入皮肤文件夹…", ImportSkin)),
+            Page("blocklist", "Block List", Ui.SymbolRegular.HandLeft24,
+                Subtitle("Deepfall never interacts with apps on this list"), new Ui.Card { Content = blocked, Padding = new Thickness(16, 8, 16, 8) },
+                Subtitle("Add an App"), Note("Choose from apps installed on this PC. Names match what Windows displays."), searchRow, found);
+            Page("experience", "Experience", Ui.SymbolRegular.Sparkle24,
+                Card(Ui.SymbolRegular.Emoji24, "Desktop Character", "Bluebell sits in the bottom-right corner of the desktop. Click to type or drag to move; drag to the left, right, or top edge to tuck it away and let it peek out. Right-click for the menu. The input bar and replies open beside it.", looks),
+                Card(Ui.SymbolRegular.ResizeLarge24, "Pet Size", "Takes effect immediately. When you switch back from the compact capsule to Bluebell or another skin, it appears at this size.", Track(petSizes)),
+                Card(Ui.SymbolRegular.TextFontSize24, "Panel Size", "Scales the input bar and replies up or down together. Takes effect immediately.", Track(barSizes)),
+                Card(Ui.SymbolRegular.Play24, "Animation", "Turn off to show only a single still frame. Animation also pauses automatically when you lock the screen, sleep, use a full-screen app, or turn off animations in Windows.", motion),
+                new Ui.CardControl { Icon = Look.Icon(Ui.SymbolRegular.FolderAdd24, 20), Header = Stack(new TextBlock { Text = "Skin", FontSize = 14 }, source), Content = Row(drop, Act("Import Skin Folder…", ImportSkin)),
                     Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(16, 14, 16, 14) },
-                Card(Ui.SymbolRegular.DarkTheme24, "外观主题", "跟随系统时随 Windows 自动切换", Track(themes)),
-                Card(Ui.SymbolRegular.CursorClick24, "操作时显示窗口边框和光标动画", "操作软件时窗口边缘亮起边框、光标飞到要点的地方；关掉后只静态标出位置", animations),
-                Card(Ui.SymbolRegular.Mic24, "语音", "点麦克风或按唤醒快捷键开始连续听，停顿约 1.5 秒自动发送；没有麦克风时直接打字", null), officeCard);
+                Card(Ui.SymbolRegular.DarkTheme24, "Appearance Theme", "Follow Windows to switch automatically with your system setting.", Track(themes)),
+                Card(Ui.SymbolRegular.CursorClick24, "Window Borders and Cursor Animation", "While controlling an app, the active window lights up at its border and the cursor animates to where it will click. When off, the target is marked with a static outline.", animations),
+                Card(Ui.SymbolRegular.Mic24, "Voice", "Click the microphone or press the wake shortcut to start continuous listening. About 1.5 seconds of silence sends automatically. If no microphone is available, just type.", null), officeCard);
             var about = new Ui.Card { Margin = new Thickness(0, 0, 0, 4), Content = Row(Look.Whale(28), Stack(
                 new TextBlock { Text = "Deepfall " + Updates.Version + " for Windows", FontSize = 16, FontWeight = FontWeights.SemiBold, Margin = new Thickness(14, 0, 0, 2) },
-                new TextBlock { Text = "用 DeepSeek Flash 操作你眼前的电脑", Opacity = 0.7, Margin = new Thickness(14, 0, 0, 0) })) };
-            Page("about", "关于", Ui.SymbolRegular.Info24, about,
-                Card(Ui.SymbolRegular.ArrowSync24, "检查更新", null, Act("检查更新", async () => { Say("正在检查…"); try { Say(await Updates.Check()); } catch (Exception e) { Say("没检查成：" + e.Message); } })),
-                Card(Ui.SymbolRegular.Folder24, "数据文件夹", "设置、禁止名单和小本子都在这里", Act("打开", () => Open(Paths.Data))),
-                Card(Ui.SymbolRegular.Delete24, "卸载", "卸载只删程序，你的设置、禁止名单、小本子和导入的皮肤留在数据文件夹里，运行环境（约 600 MB，便携版也共用）留在它旁边的 Runtime 文件夹里；要彻底清除，卸载后删掉这两个文件夹", Act("卸载…", () => Open("ms-settings:appsfeatures"))));
+                new TextBlock { Text = "Use DeepSeek Flash to control the computer in front of you", Opacity = 0.7, Margin = new Thickness(14, 0, 0, 0) })) };
+            Page("about", "About", Ui.SymbolRegular.Info24, about,
+                Card(Ui.SymbolRegular.ArrowSync24, "Check for Updates", null, Act("Check for Updates", async () => { Say("Checking for updates…"); try { Say(await Updates.Check()); } catch (Exception e) { Say("Couldn't check for updates: " + e.Message); } })),
+                Card(Ui.SymbolRegular.Folder24, "Data Folder", "Your settings, block list, and notebook live here.", Act("Open", () => Open(Paths.Data))),
+                Card(Ui.SymbolRegular.Delete24, "Uninstall", "Uninstalling removes only the app. Your settings, block list, notebook, and imported skins stay in the data folder, and the runtime (about 600 MB, shared by portable copies too) stays in the Runtime folder beside it. To remove everything, delete both folders after uninstalling.", Act("Uninstall…", () => Open("ms-settings:appsfeatures"))));
 
             nav.SelectionChanged += (_, __) => { if (nav.SelectedItem is ListBoxItem { Tag: UIElement p }) { page.Content = p; Say(""); } };
             var side = new DockPanel();
@@ -154,7 +154,7 @@ namespace Deepfall
             Grid.SetColumn(right, 1);
             body.Children.Add(side);
             body.Children.Add(right);
-            var title = new Ui.TitleBar { Title = "Deepfall 设置", ShowMaximize = false, CanMaximize = false };
+            var title = new Ui.TitleBar { Title = "Deepfall Settings", ShowMaximize = false, CanMaximize = false };
             var root = new DockPanel();
             DockPanel.SetDock(title, Dock.Top);
             root.Children.Add(title);
@@ -186,20 +186,20 @@ namespace Deepfall
             foreach (var (choice, button) in barSizes) button.IsChecked = choice == panel.BarSize;
             var stored = Native.ReadSecret(Native.KeyTarget) != null;
             var provider = (string?)panel.State["provider"];
-            account.Text = stored ? "已连接：专用 API Key（存在 Windows 凭据管理器）" : provider != null ? "已连接：" + provider : "还没连接 DeepSeek。";
+            account.Text = stored ? "Connected: dedicated API key (stored in Windows Credential Manager)" : provider != null ? "Connected: " + provider : "Not connected to DeepSeek yet.";
             filling = true;
             looks.Items.Clear();
-            foreach (var (tag, label) in new[] { ("bluebell", "蓝铃（默认）"), ("capsule", "极简胶囊") }.Concat(Shelf.List(importing: importing).Select(s => ("skin:" + s[0], s[1]))))
+            foreach (var (tag, label) in new[] { ("bluebell", "Bluebell (Default)"), ("capsule", "Compact Capsule") }.Concat(Shelf.List(importing: importing).Select(s => ("skin:" + s[0], s[1]))))
                 looks.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
             looks.SelectedItem = looks.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == panel.Appearance) ?? looks.Items[1];
             filling = false;
             motion.IsChecked = panel.Motion;
             var m = Shelf.Folder(panel.Appearance) is string dir ? Skin.Manifest(dir) : null;
-            source.Text = m == null ? "极简胶囊不读任何图片。可导入含 skin.json、社区 pet.json 或一张 PNG 的文件夹，只读图片，不运行任何东西"
-                : "来源：" + ((string?)m["author"] ?? "未提供") + "　许可：" + ((string?)m["license"] ?? "未提供");
+            source.Text = m == null ? "The compact capsule doesn't read any images. Import a folder containing skin.json, a community pet.json, or a single PNG. Only images are read; nothing is executed."
+                : "Source: " + ((string?)m["author"] ?? "Not provided") + "    License: " + ((string?)m["license"] ?? "Not provided");
             drop.Visibility = panel.Appearance.StartsWith("skin:") ? Visibility.Visible : Visibility.Collapsed;
             OfficeState();
-            Apps(blocked, panel.Blocked, "移出", a => panel.Send(new { action = "unblock", text = a.ToString() }), "名单是空的：除了 Deepfall 自己，所有应用都可以操作。");
+            Apps(blocked, panel.Blocked, "Remove", a => panel.Send(new { action = "unblock", text = a.ToString() }), "The list is empty. Deepfall can control any app except its own windows.");
             Rows();
         }
 
@@ -216,23 +216,26 @@ namespace Deepfall
             Native.SetWindowPos(me, IntPtr.Zero, s.Left, Math.Max(area.Top, Math.Min(top, area.Bottom - (s.Bottom - s.Top))), 0, 0, 0x0001 | 0x0004 | 0x0010);
         }
 
-        void Find() { asked = Guid.NewGuid().ToString(); shown = null; found.Children.Clear(); Say("正在找…"); panel.Send(new { action = "find", text = search.Text, id = asked }); }
+        void Find() { asked = Guid.NewGuid().ToString(); shown = null; found.Children.Clear(); Say("Searching…"); panel.Send(new { action = "find", text = search.Text, id = asked }); }
         public void Found(JArray items)
         {
             shown = items;
             Rows();
-            Say(items.Count == 0 ? "没找到，换个名字试试。" : items.OfType<JObject>().All(OnList) ? "找到 " + items.Count + " 个，都已在禁止名单里。" : "找到 " + items.Count + " 个，点「加入」放进禁止名单。");
+            var count = items.Count;
+            Say(count == 0 ? "No matches. Try another name."
+                : items.OfType<JObject>().All(OnList) ? (count == 1 ? "Found 1 app, already on the block list." : "Found " + count + " apps, all already on the block list.")
+                : "Found " + count + (count == 1 ? " app. Click Add to put it on the block list." : " apps. Click Add to put one on the block list."));
         }
         // The last search's rows, drawn again whenever the list changes: an app taken off it can be added again.
         JArray? shown;
         bool OnList(JObject a) => (string?)a["id"] is string id && panel.Blocked.OfType<JObject>().Any(b => (string?)b["id"] == id);
         void Rows()
         {
-            if (shown != null) Apps(found, shown, "加入", a => panel.Send(new { action = "block", text = a.ToString() }), null, OnList, a => Say("已把「" + (string?)a["name"] + "」加入禁止名单。"));
+            if (shown != null) Apps(found, shown, "Add", a => panel.Send(new { action = "block", text = a.ToString() }), null, OnList, a => Say("Added \"" + (string?)a["name"] + "\" to the block list."));
         }
 
         // One row per app: its name, its path or id on hover, and one action at the right; a found app already on
-        // the list, or just added, shows a greyed 「已加入」.
+        // the list, or just added, shows a greyed "Added" button.
         static void Apps(Panel list, JArray apps, string verb, Action<JObject> act, string? empty, Func<JObject, bool>? added = null, Action<JObject>? done = null)
         {
             list.Children.Clear();
@@ -240,7 +243,7 @@ namespace Deepfall
             {
                 var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4), ToolTip = (string?)a["id"] };
                 Ui.Button? button = null;
-                void Added() { button!.Content = "已加入"; button.IsEnabled = false; }
+                void Added() { button!.Content = "Added"; button.IsEnabled = false; }
                 button = Act(verb, () => { act(a); if (added != null) Added(); done?.Invoke(a); });
                 if (added?.Invoke(a) == true) Added();
                 DockPanel.SetDock(button, Dock.Right);
@@ -255,12 +258,12 @@ namespace Deepfall
         async Task ImportSkin()
         {
             if (importing) return;
-            var folder = Native.PickFolder(new WindowInteropHelper(this).Handle, "选一个皮肤文件夹：含 skin.json、社区 pet.json，或只有一张 PNG");
+            var folder = Native.PickFolder(new WindowInteropHelper(this).Handle, "Choose a skin folder containing skin.json, a community pet.json, or a single PNG");
             if (folder == null) return;
             importing = true;
-            Say("正在导入…");
-            try { var id = await Task.Run(() => Shelf.Install(folder, Mascot.CutClassic)); importing = false; panel.SetLook("skin:" + id); Say("已导入。"); }
-            catch (Exception e) { Say("没导入：" + (e is Refusal ? e.Message : "这个文件夹读不了")); }
+            Say("Importing…");
+            try { var id = await Task.Run(() => Shelf.Install(folder, Mascot.CutClassic)); importing = false; panel.SetLook("skin:" + id); Say("Imported."); }
+            catch (Exception e) { Say("Import failed: " + (e is Refusal ? e.Message : "This folder could not be read.")); }
             finally { importing = false; }
         }
         // The skin in use: the capsule first, then its copy goes; the folder picked at import is never touched.
@@ -268,7 +271,7 @@ namespace Deepfall
         {
             if (!(Shelf.Folder(panel.Appearance) is string dir) || !panel.Appearance.StartsWith("skin:")) return;
             panel.SetLook("capsule");
-            try { System.IO.Directory.Delete(dir, true); Say("已删除。"); } catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { Say("没删掉，过一会儿再试。"); }
+            try { System.IO.Directory.Delete(dir, true); Say("Deleted."); } catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { Say("Couldn't delete it. Try again in a moment."); }
             Refresh();
         }
 
@@ -281,29 +284,29 @@ namespace Deepfall
             if (System.IO.File.Exists(OfficePython))
             {
                 panel.RestartHost();   // its commands, which may hold the files, end with it
-                officeLine = Runtime.RemoveOffice() ? "" : "有文件还在用，没卸载掉，稍后再点一次。";
+                officeLine = Runtime.RemoveOffice() ? "" : "Some files are still in use, so the extension couldn't be removed. Try again in a moment.";
                 OfficeState();
                 return;
             }
             var list = System.IO.Path.Combine(Paths.Home, "profiles", "deepfall", "node_modules", Modules.Plugin, "src", "office.txt");
-            if (panel.Prep != null || !System.IO.File.Exists(list)) { Say("后台还在准备运行环境，等它准备好再装办公扩展。"); return; }
+            if (panel.Prep != null || !System.IO.File.Exists(list)) { Say("The background service is still preparing the runtime. Wait for it to finish before installing the Office extension."); return; }
             var stop = officeStop = new System.Threading.CancellationTokenSource();
-            officeLine = "安装中：选下载来源…";
+            officeLine = "Installing: choosing a download source…";
             OfficeState();
-            try { await Task.Run(() => Runtime.InstallOffice(list, t => officeLine = t, stop.Token)); officeLine = ""; Say("办公文档直编装好了，后台正在重启生效。"); panel.RestartHost(); }
-            catch (Exception e) { officeLine = stop.IsCancellationRequested ? "已取消。" : "没装好：" + e.Message + "。日志：" + Paths.Log; }
+            try { await Task.Run(() => Runtime.InstallOffice(list, t => officeLine = t, stop.Token)); officeLine = ""; Say("Direct Office Editing is installed. Restarting the background service to apply it."); panel.RestartHost(); }
+            catch (Exception e) { officeLine = stop.IsCancellationRequested ? "Cancelled." : "Installation failed: " + e.Message + ". Log: " + Paths.Log; }
             finally { officeStop = null; stop.Dispose(); OfficeState(); }
         }
         void OfficeState()
         {
             var installed = System.IO.File.Exists(OfficePython);
-            officeNote.Text = officeStop != null || officeLine != "" ? officeLine : installed ? $"已安装，约 {Runtime.Size(Runtime.Office) / 1e6:0} MB" : "未安装";
-            officeAct.Content = officeStop != null ? "取消" : installed ? "卸载" : "一键安装";
+            officeNote.Text = officeStop != null || officeLine != "" ? officeLine : installed ? $"Installed, about {Runtime.Size(Runtime.Office) / 1e6:0} MB" : "Not installed";
+            officeAct.Content = officeStop != null ? "Cancel" : installed ? "Uninstall" : "Install Now";
             officeAct.Appearance = officeStop == null && !installed ? Ui.ControlAppearance.Primary : Ui.ControlAppearance.Secondary;
             if (officeStop == null) officeTick.Stop(); else officeTick.Start();
-            guideNote.Text = officeStop != null || officeLine != "" ? officeLine : installed ? "已就绪，不用再装" : panel.Prep != null ? "运行环境还在准备，好了就能点装" : "";
+            guideNote.Text = officeStop != null || officeLine != "" ? officeLine : installed ? "Ready to use; no need to install again." : panel.Prep != null ? "The runtime is still being prepared. The install option will be available when it's ready." : "";
             guideNote.Visibility = guideNote.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-            guideAct.Content = officeStop != null ? "取消" : "顺手安装";
+            guideAct.Content = officeStop != null ? "Cancel" : "Install Now";
             guideAct.IsEnabled = officeStop != null || panel.Prep == null;
             guideAct.Visibility = installed && officeStop == null ? Visibility.Collapsed : Visibility.Visible;
             guideSkip.Visibility = officeStop == null && !installed ? Visibility.Visible : Visibility.Collapsed;
@@ -313,19 +316,19 @@ namespace Deepfall
         async Task SaveKey()
         {
             var value = key.Password.Trim();
-            if (value.Length == 0) { Say("先填 API Key。"); return; }
-            Say("正在验证…");
+            if (value.Length == 0) { Say("Enter an API key first."); return; }
+            Say("Verifying…");
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
             http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", value);
             HttpStatusCode code;
             try { code = (await http.GetAsync("https://api.deepseek.com/models")).StatusCode; }
-            catch { Say("连不上 DeepSeek，检查一下网络再试。"); return; }
-            if (code == HttpStatusCode.Unauthorized || code == HttpStatusCode.Forbidden) { Say("这个 API Key 无效，核对后再试。"); return; }
-            if (code != HttpStatusCode.OK) { Say("DeepSeek 暂时没回应（" + (int)code + "），过一会儿再试。"); return; }
+            catch { Say("Can't connect to DeepSeek. Check your network connection and try again."); return; }
+            if (code == HttpStatusCode.Unauthorized || code == HttpStatusCode.Forbidden) { Say("This API key is invalid. Check it and try again."); return; }
+            if (code != HttpStatusCode.OK) { Say("DeepSeek is temporarily not responding (" + (int)code + "). Try again in a moment."); return; }
             Native.SaveSecret(Native.KeyTarget, value);
             key.Password = "";
-            Say("验证通过，已保存，后台正在用新密钥重启。");
+            Say("Verified and saved. Restarting the background service with the new key.");
             welcome.Visibility = Visibility.Collapsed;
             panel.RestartHost();
             Refresh();

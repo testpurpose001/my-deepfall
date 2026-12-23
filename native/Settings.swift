@@ -10,7 +10,7 @@ import SwiftUI
 enum Pane: Int, CaseIterable, Identifiable {
     case general, account, permissions, blocklist, actions, memo, experience, about
     var id: Int { rawValue }
-    var label: String { ["常规与唤醒", "DeepSeek 账号", "系统权限", "应用禁止名单", "快捷动作", "小本子", "体验", "关于与卸载"][rawValue] }
+    var label: String { ["General & Wake", "DeepSeek Account", "Permissions", "App Block List", "Quick Actions", "Notebook", "Experience", "About & Uninstall"][rawValue] }
     var icon: String { ["gearshape", "person.crop.circle", "lock.shield", "hand.raised", "bolt", "book.closed", "sparkles", "info.circle"][rawValue] }
 }
 
@@ -28,7 +28,7 @@ final class Settings: NSObject, ObservableObject, NSWindowDelegate {
     lazy var window: NSWindow = {
         let w = NSWindow(contentRect: NSRect(origin: .zero, size: Settings.size),
                          styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false)
-        w.title = "Deepfall 设置"
+        w.title = "Deepfall Settings"
         w.isReleasedWhenClosed = false
         w.delegate = self
         w.contentViewController = NSHostingController(rootView: SettingsView(model: self, setup: setup))
@@ -93,19 +93,19 @@ final class Settings: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     var source: String {
-        if host["keychain"] as? Bool == true { return "专用 API Key（已存钥匙串）" }
+        if host["keychain"] as? Bool == true { return "Dedicated API key (in Keychain)" }
         switch host["provider"] as? String {
-        case "deepseek-account": return "日常 DSH 登录"
-        case "deepseek-official": return "日常 DSH 登录（其中的 API Key）"
+        case "deepseek-account": return "Everyday DSH sign-in"
+        case "deepseek-official": return "Everyday DSH sign-in (using its API key)"
         default:
-            if !host.isEmpty { return "未连接，请选一种账号来源" }
-            return Setup.agent["DEEPFALL_KEYCHAIN_SERVICE"] == Setup.service ? "专用 API Key（已存钥匙串）" : "日常 DSH 登录"
+            if !host.isEmpty { return "Not connected. Choose an account source." }
+            return Setup.agent["DEEPFALL_KEYCHAIN_SERVICE"] == Setup.service ? "Dedicated API key (in Keychain)" : "Everyday DSH sign-in"
         }
     }
     // The host closes its session first and answers `restart`; writing the login
     // item then restarts it with the chosen account, and the new panel reopens here.
     func restart(_ pane: Pane? = .account) {
-        busy = "正在重启后台…"
+        busy = "Restarting the background service…"
         if let pane { UserDefaults.standard.set(pane.rawValue, forKey: "settings.reopen") }
         app.emit("restart")
     }
@@ -114,13 +114,13 @@ final class Settings: NSObject, ObservableObject, NSWindowDelegate {
             self?.setup.keepAccount = false
             guard !ok else { return }
             UserDefaults.standard.removeObject(forKey: "settings.reopen")
-            self?.busy = "后台没有重启成功，请重试。"
-            self?.app.say("后台没有重启成功，请重试")
+            self?.busy = "The background service didn't restart. Please try again."
+            self?.app.say("The background service didn't restart. Please try again.")
         }
     }
 
     // The optional office extension: the plugin's script installs or removes its own Python (bin/deepfall office), then
-    // the host restarts to take it up or drop it. A run goes on while this window is closed; 取消 ends it and its downloads.
+    // the host restarts to take it up or drop it. A run goes on while this window is closed; Cancel ends it and its downloads.
     static let officeDir = ProcessInfo.processInfo.environment["DEEPFALL_OFFICE_VENV"] ?? NSHomeDirectory() + "/.local/share/deepfall/office-venv"
     @Published var officeNote = ""
     @Published var officeSeconds = 0
@@ -128,9 +128,9 @@ final class Settings: NSObject, ObservableObject, NSWindowDelegate {
     @Published private(set) var officeJob: Process?
     private var officeClock: Timer?
     var officeLine: String {
-        if officeJob != nil { return officeNote + "，已用 \(officeSeconds) 秒" }
-        if let mb = officeMB { return "已安装，约 \(mb) MB" }
-        return officeNote.isEmpty ? "未安装" : officeNote
+        if officeJob != nil { return officeNote + " · \(officeSeconds)s elapsed" }
+        if let mb = officeMB { return "Installed · about \(mb) MB" }
+        return officeNote.isEmpty ? "Not installed" : officeNote
     }
     func officeSize() {
         officeMB = FileManager.default.fileExists(atPath: Settings.officeDir + "/bin/python")
@@ -150,7 +150,7 @@ final class Settings: NSObject, ObservableObject, NSWindowDelegate {
             let lines = String(decoding: h.availableData, as: UTF8.self).split(separator: "\n").map(String.init)
             DispatchQueue.main.async {
                 for line in lines {
-                    if line.hasPrefix("DEEPFALL_PROGRESS:") { self?.officeNote = "安装中：" + line.split(separator: ":", maxSplits: 2).last! } else { last = line }
+                    if line.hasPrefix("DEEPFALL_PROGRESS:") { self?.officeNote = "Installing: " + line.split(separator: ":", maxSplits: 2).last! } else { last = line }
                 }
             }
         }
@@ -161,30 +161,30 @@ final class Settings: NSObject, ObservableObject, NSWindowDelegate {
                 self.officeJob = nil
                 self.officeClock?.invalidate()
                 self.officeSize()
-                self.officeNote = p.terminationStatus == 0 ? "" : last.isEmpty ? "没装好，请重试。" : last
+                self.officeNote = p.terminationStatus == 0 ? "" : last.isEmpty ? "Installation failed. Please try again." : last
                 // Installed or removed: the host picks the change up at its next start.
                 if p.terminationStatus == 0, reopen == nil || !self.host.isEmpty { self.setup.keepAccount = true; self.restart(reopen) }
             }
         }
-        officeNote = verb == "install" ? "安装中：选下载来源" : "正在卸载"
+        officeNote = verb == "install" ? "Installing: choosing a download source" : "Uninstalling"
         officeSeconds = 0
         officeClock = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.officeSeconds += 1 }
         officeJob = p
-        if (try? p.run()) == nil { officeJob = nil; officeClock?.invalidate(); officeNote = "无法启动安装程序。" }
+        if (try? p.run()) == nil { officeJob = nil; officeClock?.invalidate(); officeNote = "Couldn't launch the installer." }
     }
 
-    var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "未知" }
+    var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown" }
     // The plugin the running host really loaded, when it is not this panel's build.
     var stalePlugin: String? {
         guard let build = host["pluginBuild"] as? Int, build != Setup.ownBuild else { return nil }
-        return host["pluginVersion"] as? String ?? "未知"
+        return host["pluginVersion"] as? String ?? "Unknown"
     }
 
     // Only on the button: GitHub's latest-release redirect names the tag; nothing is downloaded.
     @Published var update = ""
     @Published var release: URL?
     func checkUpdate() {
-        update = "正在检查…"
+        update = "Checking…"
         release = nil
         var request = URLRequest(url: URL(string: "https://github.com/kingcharleslzy-ai/deepfall/releases/latest")!, timeoutInterval: 12)
         request.httpMethod = "HEAD"
@@ -192,10 +192,10 @@ final class Settings: NSObject, ObservableObject, NSWindowDelegate {
             DispatchQueue.main.async {
                 guard let self else { return }
                 guard (response as? HTTPURLResponse)?.statusCode == 200, let url = response?.url, let tag = Settings.tag(url) else {
-                    self.update = "暂时无法检查更新，请稍后再试"; return
+                    self.update = "Couldn't check for updates right now. Try again later."; return
                 }
                 let newer = Settings.newer(tag, than: self.version)
-                self.update = newer ? "发现新版本 v\(tag)" : "已是最新版本（当前 v\(self.version)）"
+                self.update = newer ? "New version available: v\(tag)" : "You're up to date (current: v\(self.version))"
                 self.release = newer ? url : nil
             }
         }.resume()
@@ -217,9 +217,9 @@ final class Settings: NSObject, ObservableObject, NSWindowDelegate {
     }
     // The first three are processes; the last is a setting.
     var rows: [(String, Bool, String)] {
-        [("后台宿主", !host.isEmpty, "运行中"), ("悬浮小窗", true, "运行中"), ("电脑操作辅助程序", helper, "运行中"), ("登录时自动启动", login, "已开启")]
+        [("Background Host", !host.isEmpty, "Running"), ("Floating Panel", true, "Running"), ("Computer-Use Helper", helper, "Running"), ("Start at Login", login, "On")]
     }
-    static func state(_ row: (String, Bool, String)) -> String { row.1 ? row.2 : row.2 == "已开启" ? "已关闭" : "未运行" }
+    static func state(_ row: (String, Bool, String)) -> String { row.1 ? row.2 : row.2 == "On" ? "Off" : "Not running" }
     // Versions, architecture and on/off states only: no key, user name or path.
     var diagnostics: String {
         var arch = "x86_64"
@@ -227,11 +227,11 @@ final class Settings: NSObject, ObservableObject, NSWindowDelegate {
         arch = "arm64"
         #endif
         let os = ProcessInfo.processInfo.operatingSystemVersion
-        return (["Deepfall \(version)（\(arch)）", "macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"]
-            + rows.map { "\($0.0)：\(Settings.state($0))" }
-            + ["电脑操作组件：\(host["cua"] as? Bool == true ? "已就绪" : "未就绪")", "账号来源：\(source)",
-               "辅助功能：\(setup.accessibility ? "已允许" : "未允许")", "屏幕录制：\(setup.screenRecording ? "已允许" : "未允许")",
-               "麦克风：\(setup.microphone == .authorized ? "已允许" : "未允许")"]).joined(separator: "\n")
+        return (["Deepfall \(version) (\(arch))", "macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"]
+            + rows.map { "\($0.0): \(Settings.state($0))" }
+            + ["Computer-use component: \(host["cua"] as? Bool == true ? "Ready" : "Not ready")", "Account source: \(source)",
+               "Accessibility: \(setup.accessibility ? "Allowed" : "Not allowed")", "Screen Recording: \(setup.screenRecording ? "Allowed" : "Not allowed")",
+               "Microphone: \(setup.microphone == .authorized ? "Allowed" : "Not allowed")"]).joined(separator: "\n")
     }
 
     // The plugin's script stops the host and its signed parent, then removes the login
@@ -246,7 +246,7 @@ final class Settings: NSObject, ObservableObject, NSWindowDelegate {
             .map { URL(fileURLWithPath: $0).appendingPathComponent("bin/deepfall").path }
             .first { FileManager.default.isExecutableFile(atPath: $0) }
         guard Setup.run(installed ?? Setup.tool, ["uninstall", "--all"], env: env) == 0 else {
-            busy = "卸载没有完成：后台没有退出或文件没有删掉，应用还在，请稍后重试。"; return
+            busy = "Uninstall didn't finish: the background service didn't exit or some files couldn't be removed. The app is still here—try again later."; return
         }
         for path in ["/Applications/Deepfall.app", NSHomeDirectory() + "/Applications/Deepfall.app"]
             where Bundle(path: path)?.bundleIdentifier == "app.deepfall.panel" {
@@ -292,11 +292,11 @@ struct SettingsView: View {
             .navigationTitle((model.pane ?? .general).label)
         }
         .frame(width: Settings.size.width, height: Settings.size.height)
-        .alert("完全卸载 Deepfall？", isPresented: $confirming) {
-            Button("卸载", role: .destructive) { model.uninstall() }
-            Button("取消", role: .cancel) {}
+        .alert("Uninstall Deepfall Completely?", isPresented: $confirming) {
+            Button("Uninstall", role: .destructive) { model.uninstall() }
+            Button("Cancel", role: .cancel) {}
         } message: {
-            Text("将停止后台、移除登录项，删除 Deepfall 的数据文件夹和专用钥匙串条目，并把 Deepfall 移到废纸篓；你的快捷动作、小本子和导入的皮肤也会一起删掉。日常 DSH 的登录和数据不受影响。此操作不能撤销。")
+            Text("This stops the background service, removes the login item, deletes Deepfall's data folder and dedicated Keychain item, and moves Deepfall to the Trash. Your quick actions, notebook, and imported skins are deleted too. Your everyday DSH sign-in and data are unaffected. This can't be undone.")
         }
     }
 
@@ -310,7 +310,7 @@ struct SettingsView: View {
         Section {
             HStack {
                 Spacer()
-                Text(setup.hotkey.isEmpty ? "未设置" : setup.hotkey)
+                Text(setup.hotkey.isEmpty ? "Not Set" : setup.hotkey)
                     .font(.system(size: 30, weight: .medium, design: .rounded))
                     .padding(.horizontal, 24).padding(.vertical, 10)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.1)))
@@ -324,54 +324,54 @@ struct SettingsView: View {
                 }
             }.frame(maxWidth: .infinity)
             HStack {
-                Button("录制新快捷键…") { model.app.recordHotkey() }
-                Button("恢复默认") { model.app.resetHotkey() }
+                Button("Record New Shortcut…") { model.app.recordHotkey() }
+                Button("Restore Defaults") { model.app.resetHotkey() }
                 Spacer()
-                caption("被其他应用占用时保留原快捷键，立即生效")
+                caption("Takes effect immediately. If another app is using the shortcut, your current one stays.")
             }
-        } header: { Text("唤醒快捷键") }
+        } header: { Text("Wake Shortcut") }
         Section {
-            toggle("登录时自动启动", "关闭后本次照常运行，下次登录不再自动启动后台", Binding(get: { model.login }, set: { model.setLogin($0) }))
-            LabeledContent("新手引导") {
-                Button("重新运行新手引导…") { model.window.close(); model.app.onboarding.show(from: .welcome) }
+            toggle("Start at Login", "Turning this off leaves the current session running; the background service won't start at your next login.", Binding(get: { model.login }, set: { model.setLogin($0) }))
+            LabeledContent("Onboarding") {
+                Button("Run Onboarding Again…") { model.window.close(); model.app.onboarding.show(from: .welcome) }
             }
         }
     }
 
     @ViewBuilder var account: some View {
         Section {
-            LabeledContent("当前来源") { Text(model.source).foregroundStyle(whaleBlue) }
+            LabeledContent("Current Source") { Text(model.source).foregroundStyle(whaleBlue) }
         }
         Section {
             HStack {
-                SecureField("", text: $keyText, prompt: Text("粘贴新的 sk- 开头的 Key（⌘V）")).labelsHidden()
+                SecureField("", text: $keyText, prompt: Text("Paste a new sk- key (⌘V)")).labelsHidden()
                     .textFieldStyle(.roundedBorder).onSubmit { setup.verify(keyText) }
-                Button("验证并保存") { setup.verify(keyText) }.disabled(keyText.isEmpty || setup.key == .checking)
+                Button("Verify & Save") { setup.verify(keyText) }.disabled(keyText.isEmpty || setup.key == .checking)
             }
             switch setup.key {
-            case .checking: Label("正在向 DeepSeek 免费验证…", systemImage: "hourglass").font(.caption).foregroundStyle(.secondary)
-            case .saved: Label("Key 已存入钥匙串，重启后台后生效", systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(.green)
+            case .checking: Label("Verifying with DeepSeek for free…", systemImage: "hourglass").font(.caption).foregroundStyle(.secondary)
+            case .saved: Label("Key saved in Keychain. Restart the background service to apply it.", systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(.green)
             case .rejected(let why): Label(why, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange)
             case .none: EmptyView()
             }
-            Link("去 DeepSeek 平台拿 Key", destination: URL(string: "https://platform.deepseek.com/api_keys")!).font(.callout)
-        } header: { Text("替换 API Key") } footer: { caption("先调一次免费的模型列表接口验证，通过后才写进本机钥匙串。") }
+            Link("Get a Key from DeepSeek", destination: URL(string: "https://platform.deepseek.com/api_keys")!).font(.callout)
+        } header: { Text("Replace API Key") } footer: { caption("Checks the key once against the free models endpoint; it's written to this Mac's Keychain only after it passes.") }
         .onChange(of: setup.key) { was, now in if was == .checking && now == .saved { model.switched = true } }
         if setup.dailyLogin {
             Section {
                 LabeledContent {
-                    Button("改用日常 DSH 登录") { setup.account = "daily"; model.switched = true; model.restart() }.disabled(!model.busy.isEmpty)
-                } label: { VStack(alignment: .leading, spacing: 2) { Text("本机已登录日常 DSH"); caption("只复用登录，不读取登录文件内容；钥匙串里的 Key 保留") } }
+                    Button("Use Everyday DSH Sign-In Instead") { setup.account = "daily"; model.switched = true; model.restart() }.disabled(!model.busy.isEmpty)
+                } label: { VStack(alignment: .leading, spacing: 2) { Text("Everyday DSH is signed in on this Mac"); caption("Reuses the sign-in without reading the sign-in file. The key in Keychain is kept.") } }
             }
         }
         Section {
             HStack {
-                caption(model.busy.isEmpty ? "更换账号后将重启 Deepfall 后台，当前对话会结束。" : model.busy)
+                caption(model.busy.isEmpty ? "Changing accounts restarts the Deepfall background service and ends the current conversation." : model.busy)
                 Spacer()
                 if model.switched {
-                    Button("立即重启生效") { model.restart() }.buttonStyle(.borderedProminent).tint(whaleBlue).disabled(!model.busy.isEmpty)
+                    Button("Restart Now to Apply") { model.restart() }.buttonStyle(.borderedProminent).tint(whaleBlue).disabled(!model.busy.isEmpty)
                 } else {
-                    Button("立即重启生效") { model.restart() }.buttonStyle(.bordered).disabled(!model.busy.isEmpty)
+                    Button("Restart Now to Apply") { model.restart() }.buttonStyle(.bordered).disabled(!model.busy.isEmpty)
                 }
             }
         }
@@ -382,24 +382,24 @@ struct SettingsView: View {
     @ViewBuilder var permissions: some View {
         let ek = { (t: EKEntityType) in [EKAuthorizationStatus.fullAccess: 1, .notDetermined: 0][EKEventStore.authorizationStatus(for: t)] ?? -1 }
         Section {
-            grant("accessibility", "辅助功能", "DSH Computer Use · 替你点按和输入", setup.accessibility ? 1 : -1, "Privacy_Accessibility", core: true)
-            grant("rectangle.dashed.badge.record", "屏幕录制", (setup.screenRecording ? setup.frameNote : nil) ?? "DSH Computer Use · 看清屏幕才知道点哪", setup.screenRecording ? 1 : -1, "Privacy_ScreenCapture", core: true)
-        } header: { Text("电脑操作（核心必需）") } footer: { caption(Setup.controlHint + "打开后这里每秒自动刷新变绿，不用重启。") }
+            grant("accessibility", "Accessibility", "DSH Computer Use · Clicks and types for you", setup.accessibility ? 1 : -1, "Privacy_Accessibility", core: true)
+            grant("rectangle.dashed.badge.record", "Screen Recording", (setup.screenRecording ? setup.frameNote : nil) ?? "DSH Computer Use · Sees the screen to know where to click", setup.screenRecording ? 1 : -1, "Privacy_ScreenCapture", core: true)
+        } header: { Text("Computer Use (Required)") } footer: { caption(Setup.controlHint + " Once enabled, it turns green here automatically—no restart needed.") }
         Section {
-            grant("mic", "麦克风", "Deepfall · 听你说话，只打字可不开", [AVAuthorizationStatus.authorized: 1, .notDetermined: 0][setup.microphone] ?? -1, "Privacy_Microphone")
-            grant("calendar", "日历", "Deepfall · 直接写入日程", ek(.event), "Privacy_Calendars")
-            grant("checklist", "提醒事项", "Deepfall · 直接写入提醒", ek(.reminder), "Privacy_Reminders")
+            grant("mic", "Microphone", "Deepfall · Hears you speak; not needed if you only type", [AVAuthorizationStatus.authorized: 1, .notDetermined: 0][setup.microphone] ?? -1, "Privacy_Microphone")
+            grant("calendar", "Calendar", "Deepfall · Adds events directly", ek(.event), "Privacy_Calendars")
+            grant("checklist", "Reminders", "Deepfall · Adds reminders directly", ek(.reminder), "Privacy_Reminders")
             // No status light: a folder grant cannot be read without touching the folder.
-            row(nil, "folder", "桌面、下载、文稿", "Deepfall · 用到时由系统询问一次") { Button("前往系统设置") { setup.open("Privacy_FilesAndFolders") } }
-        } header: { Text("按需使用") } footer: { caption("用到时由系统询问，拒绝后可在这里前往系统设置。") }
+            row(nil, "folder", "Desktop, Downloads, Documents", "Deepfall · macOS asks once when needed") { Button("Open System Settings") { setup.open("Privacy_FilesAndFolders") } }
+        } header: { Text("Used as Needed") } footer: { caption("macOS asks when a feature needs access. If you decline, you can open System Settings here.") }
     }
     // 1 allowed, 0 not asked yet, -1 not allowed. Calendar and reminders show EventKit's own status.
     func grant(_ icon: String, _ title: String, _ sub: String, _ state: Int, _ pane: String, core: Bool = false) -> some View {
         row(state > 0, icon, title, sub) {
-            if state > 0 { Text("已允许").foregroundStyle(.green) }
-            else if state == 0, pane == "Privacy_Microphone" { Button("允许") { setup.open(pane) } }
-            else if state == 0, !core { Text("未询问").foregroundStyle(.secondary) }
-            else { Button(core ? "去系统设置开启" : "已拒绝 · 去系统设置") { setup.open(pane) } }
+            if state > 0 { Text("Allowed").foregroundStyle(.green) }
+            else if state == 0, pane == "Privacy_Microphone" { Button("Allow") { setup.open(pane) } }
+            else if state == 0, !core { Text("Not Requested").foregroundStyle(.secondary) }
+            else { Button(core ? "Open System Settings" : "Denied · Open System Settings") { setup.open(pane) } }
         }
     }
     func row(_ on: Bool?, _ icon: String, _ title: String, _ sub: String, @ViewBuilder trailing: () -> some View) -> some View {
@@ -414,7 +414,7 @@ struct SettingsView: View {
 
     @ViewBuilder var blocklist: some View {
         Section {
-            if model.app.blocked.isEmpty { caption("当前为空，默认允许所有应用") }
+            if model.app.blocked.isEmpty { caption("No blocked apps. All apps are allowed by default.") }
             ForEach(model.app.blocked, id: \.self) { a in
                 HStack {
                     if let id = a["id"], let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
@@ -423,45 +423,45 @@ struct SettingsView: View {
                     Text(a["name"] ?? "")
                     Spacer()
                     Button { model.app.send(a, as: "unblock") } label: { Image(systemName: "minus.circle.fill").foregroundStyle(.red) }
-                        .buttonStyle(.borderless).help("移出禁止名单")
+                        .buttonStyle(.borderless).help("Remove from Block List")
                 }
             }
-        } header: { Text("已禁止的应用") } footer: { caption("Deepfall 不会操作名单里的应用，改动立即生效。") }
+        } header: { Text("Blocked Apps") } footer: { caption("Deepfall won't operate apps on this list. Changes take effect immediately.") }
         Section {
-            Menu("添加正在运行的应用") {
+            Menu("Add a Running App") {
                 ForEach(model.app.runningApps(), id: \.processIdentifier) { a in
                     Button(a.localizedName ?? a.bundleIdentifier!) { model.app.send(["name": a.localizedName ?? a.bundleIdentifier!, "id": a.bundleIdentifier!], as: "block") }
                 }
             }
-            Button("从应用程序文件夹选择…") { model.app.pickApp() }
+            Button("Choose from Applications…") { model.app.pickApp() }
         }
     }
 
     @ViewBuilder var actions: some View {
         Section {
-            if model.app.actionsRaw == nil { caption("快捷动作的数据读不了，已停用；原文件没有动。") }
+            if model.app.actionsRaw == nil { caption("Couldn't read quick action data, so quick actions are disabled. The original file wasn't changed.") }
             ForEach(Array((model.app.actionsRaw ?? []).enumerated()), id: \.offset) { _, entry in
                 if let a = Act(entry) {
                     HStack {
-                        VStack(alignment: .leading, spacing: 2) { Text(a.run ? a.name : "常用指令"); caption(a.text).lineLimit(2) }
+                        VStack(alignment: .leading, spacing: 2) { Text(a.run ? a.name : "Saved Instruction"); caption(a.text).lineLimit(2) }
                         Spacer()
-                        Button(a.run ? "编辑" : "转为快捷动作") { var d = a; d.run = true; model.draft = d; model.actNote = "" }
-                        Button { model.app.dropAct(a.id) } label: { Image(systemName: "minus.circle.fill").foregroundStyle(.red) }.buttonStyle(.borderless).help("删除")
+                        Button(a.run ? "Edit" : "Convert to Quick Action") { var d = a; d.run = true; model.draft = d; model.actNote = "" }
+                        Button { model.app.dropAct(a.id) } label: { Image(systemName: "minus.circle.fill").foregroundStyle(.red) }.buttonStyle(.borderless).help("Delete")
                     }
-                } else { caption("这条坏了，不会执行") }
+                } else { caption("This entry is damaged and won't run.") }
             }
-        } header: { Text("快捷动作与常用指令") } footer: { caption("在小窗里打字或说出动作的名字就会执行，手上有事时不会发；常用指令点了只放进输入框。") }
+        } header: { Text("Quick Actions & Saved Instructions") } footer: { caption("Type or say a quick action's name in the panel to run it. It won't send while a task is in progress. Selecting a saved instruction only puts it in the input box.") }
         Section {
-            TextField("名字", text: $model.draft.name, prompt: Text("1～12 个字，如：周报"))
-            TextField("指令", text: $model.draft.text, prompt: Text("要发的话；{填空} 发之前问你，{剪贴板} 粘贴并预览"), axis: .vertical).lineLimit(2...5)
+            TextField("Name", text: $model.draft.name, prompt: Text("1–24 characters, e.g. Daily Digest"))
+            TextField("Instructions", text: $model.draft.text, prompt: Text("What to send. {field} asks you before sending; {clipboard} pastes for preview."), axis: .vertical).lineLimit(2...5)
             let slots = Quick.slots(model.draft.text)
-            if !slots.isEmpty { caption("发之前会问：" + slots.map { $0 == Quick.clip ? "剪贴板（粘贴并预览）" : $0 }.joined(separator: "、")) }
+            if !slots.isEmpty { caption("Asks before sending: " + slots.map { $0 == Quick.clip ? "Clipboard (paste & preview)" : $0 }.joined(separator: ", ")) }
             HStack {
                 caption(model.actNote).foregroundStyle(.orange)
                 Spacer()
-                Button("保存") { model.saveDraft() }.buttonStyle(.borderedProminent).tint(whaleBlue)
+                Button("Save") { model.saveDraft() }.buttonStyle(.borderedProminent).tint(whaleBlue)
             }
-        } header: { Text(model.app.actions.contains { $0.id == model.draft.id } ? "修改快捷动作" : "新建快捷动作") }
+        } header: { Text(model.app.actions.contains { $0.id == model.draft.id } ? "Edit Quick Action" : "New Quick Action") }
     }
 
     @ViewBuilder var memo: some View {
@@ -469,111 +469,111 @@ struct SettingsView: View {
         Section {
             TextEditor(text: Binding(get: { text }, set: { model.memoText = $0; model.app.render() })).font(.body).frame(height: 190)
             HStack {
-                caption("已用 \(Quick.lines(text).reduce(0) { $0 + $1.count })／400 字 · 每行一条，最多 12 条、每条 60 字")
+                caption("\(Quick.lines(text).reduce(0) { $0 + $1.count })/400 characters used · One per line, up to 12 lines at 60 characters each")
                 Spacer()
-                Button("全部清空") { model.memoText = ""; model.app.saveMemo([], draft: "") }.disabled(model.app.memoSaving != nil)
-                Button("放弃修改") { model.memoText = nil; model.memoNote = ""; model.app.render() }.disabled(model.memoText == nil)
-                Button("保存") { model.app.saveMemo(Quick.lines(text), draft: text) }.buttonStyle(.borderedProminent).tint(whaleBlue).disabled(model.app.memoSaving != nil)
+                Button("Clear All") { model.memoText = ""; model.app.saveMemo([], draft: "") }.disabled(model.app.memoSaving != nil)
+                Button("Discard Changes") { model.memoText = nil; model.memoNote = ""; model.app.render() }.disabled(model.memoText == nil)
+                Button("Save") { model.app.saveMemo(Quick.lines(text), draft: text) }.buttonStyle(.borderedProminent).tint(whaleBlue).disabled(model.app.memoSaving != nil)
             }
             if !model.memoNote.isEmpty { caption(model.memoNote) }
-        } header: { Text("小本子") } footer: { caption("这里的话存在本机，启用后会随新对话发给 DeepSeek。别写密码。改了从下次新对话起生效。") }
+        } header: { Text("Notebook") } footer: { caption("Notes here are stored on this Mac and, once enabled, sent to DeepSeek with each new conversation. Don't store passwords. Changes take effect with your next new conversation.") }
     }
 
     @ViewBuilder var experience: some View {
         Section {
-            Picker("桌面形象", selection: Binding(get: { model.app.look }, set: { model.app.setLook($0) })) {
-                Text("蓝铃（默认）").tag("bluebell")
-                Text("极简胶囊").tag("capsule")
+            Picker("Desktop Character", selection: Binding(get: { model.app.look }, set: { model.app.setLook($0) })) {
+                Text("Bluebell (Default)").tag("bluebell")
+                Text("Minimal Capsule").tag("capsule")
                 ForEach(model.skins, id: \.self) { Text($0[1]).tag("skin:" + $0[0]) }
             }
-            Picker("主题", selection: Binding(get: { Theme.value }, set: { model.app.setTheme($0) })) {
+            Picker("Theme", selection: Binding(get: { Theme.value }, set: { model.app.setTheme($0) })) {
                 ForEach(Theme.choices, id: \.0) { Text($0.1).tag($0.0) }
             }.pickerStyle(.segmented)
-            Picker("桌宠大小", selection: Binding(get: { model.app.petSize }, set: { model.app.petSize = $0 })) {
-                Text("小").tag("small"); Text("标准").tag("standard"); Text("大").tag("large")
+            Picker("Pet Size", selection: Binding(get: { model.app.petSize }, set: { model.app.petSize = $0 })) {
+                Text("Small").tag("small"); Text("Standard").tag("standard"); Text("Large").tag("large")
             }.pickerStyle(.segmented)
-            if model.app.look == "capsule" { caption("现在是极简胶囊，换回蓝铃或皮肤后按这个大小显示") }
-            Picker("悬浮条大小", selection: Binding(get: { model.app.barSize }, set: { model.app.barSize = $0 })) {
-                Text("紧凑").tag("compact"); Text("标准").tag("standard"); Text("宽大").tag("large")
+            if model.app.look == "capsule" { caption("The Minimal Capsule is active. This size applies when you switch back to Bluebell or a skin.") }
+            Picker("Panel Size", selection: Binding(get: { model.app.barSize }, set: { model.app.barSize = $0 })) {
+                Text("Compact").tag("compact"); Text("Standard").tag("standard"); Text("Large").tag("large")
             }.pickerStyle(.segmented)
-            toggle("动起来", "关掉只留静止的一帧；锁屏、低电量、减少动态效果和被挡住时也会自动停下", Binding(get: { model.app.motion }, set: { model.app.motion = $0 }))
+            toggle("Animate", "Turn off to show only a still frame. It also pauses automatically when the screen is locked, battery is low, Reduce Motion is on, or the pet is covered.", Binding(get: { model.app.motion }, set: { model.app.motion = $0 }))
             if let m = model.app.lookDir(model.app.look).flatMap(Skin.manifest) {
-                caption("来源：\(m["author"] as? String ?? "未提供")　许可：\(m["license"] as? String ?? "未提供")")
+                caption("Author: \(m["author"] as? String ?? "Not provided")    License: \(m["license"] as? String ?? "Not provided")")
             }
             HStack {
                 caption(model.skinNote)
                 Spacer()
-                if model.app.look.hasPrefix("skin:") { Button("删除这个皮肤") { model.app.dropSkin() } }
-                Button("导入皮肤文件夹…") { model.app.importSkin() }
+                if model.app.look.hasPrefix("skin:") { Button("Delete This Skin") { model.app.dropSkin() } }
+                Button("Import Skin Folder…") { model.app.importSkin() }
             }
-        } header: { Text("外观") } footer: { caption("主题选跟随系统时，Mac 换浅色或深色，小窗和设置页立刻跟着变。蓝铃住在桌面上，点它打字，右键是菜单；输入条和回复贴着它弹出。可导入含 skin.json、社区 pet.json 或一张 PNG 的文件夹，只读图片，不运行任何东西。") }
+        } header: { Text("Appearance") } footer: { caption("When Theme is set to System, the panel and Settings follow your Mac instantly when it switches between light and dark. Bluebell lives on your desktop: click her to type, or right-click for the menu. The input bar and replies appear beside her. You can import a folder containing skin.json, a community pet.json, or a single PNG. Only images are read; nothing is run.") }
         Section {
-            toggle("操作时显示蓝框和指针动画", "操作软件时窗口边缘亮起蓝框、指针飞到要点的地方，一眼看清它在点哪；关掉后只静态标出位置，会略快一点", Binding(get: { model.app.animations ?? true },
+            toggle("Show Blue Outline and Pointer Animation", "While it operates an app, a blue outline highlights the window and the pointer flies to where it will click, so you can see it at a glance. Turn this off for a static marker and a slightly faster pace.", Binding(get: { model.app.animations ?? true },
                 set: { model.app.emit($0 ? "animations-on" : "animations-off") })).disabled(model.app.animations == nil)
-            toggle("默认展开实时操作与代码抽屉", "任务进行时在小窗下方显示每一步和正在执行的代码", Binding(get: { model.app.traceOn },
+            toggle("Show Live Actions and Code Drawer by Default", "Shows each step and the code being run beneath the panel while a task is in progress.", Binding(get: { model.app.traceOn },
                 set: { if $0 != model.app.traceOn { model.app.toggleTrace() } }))
-            toggle("没有麦克风时提示改用打字", "找不到可用麦克风时在小窗里提示一句", $noMicHint)
+            toggle("Suggest Typing When No Microphone Is Available", "Shows a hint in the panel if no usable microphone is found.", $noMicHint)
         }
         Section {
-            Picker("思考等级", selection: Binding(get: { model.host["thinking"] as? String ?? "low" },
+            Picker("Thinking Level", selection: Binding(get: { model.host["thinking"] as? String ?? "low" },
                 set: { model.app.emit("thinking", text: $0) })) {
-                Text("关闭").tag("off"); Text("低").tag("low"); Text("中").tag("medium"); Text("高").tag("high")
+                Text("Off").tag("off"); Text("Low").tag("low"); Text("Medium").tag("medium"); Text("High").tag("high")
             }.pickerStyle(.segmented).disabled(model.host.isEmpty)
-        } footer: { caption("默认是低，复杂任务更容易做完；只做简单小事、想更快，可以选关闭。切换会开启新对话。") }
+        } footer: { caption("The default is Low, which helps complete complex tasks. Choose Off for quick, simple tasks if you want more speed. Changing this starts a new conversation.") }
         Section {
             HStack {
-                VStack(alignment: .leading, spacing: 2) { Text("办公文档直编（Word / Excel / PPT）"); caption(model.officeLine) }
+                VStack(alignment: .leading, spacing: 2) { Text("Edit Office Documents in Place (Word / Excel / PPT)"); caption(model.officeLine) }
                 Spacer()
-                if let job = model.officeJob { Button("取消") { job.terminate() } }
-                else if model.officeMB != nil { Button("卸载") { model.office("uninstall") } }
-                else { Button("一键安装") { model.office("install") }.buttonStyle(.borderedProminent).tint(whaleBlue) }
+                if let job = model.officeJob { Button("Cancel") { job.terminate() } }
+                else if model.officeMB != nil { Button("Uninstall") { model.office("uninstall") } }
+                else { Button("Install") { model.office("install") }.buttonStyle(.borderedProminent).tint(whaleBlue) }
             }
-        } header: { Text("可选扩展") } footer: { caption("装好后，你点名的 Word、表格和演示文稿可以直接在文件里批量修改，一次改完更准。下载约 40 MB，占用约 120 MB，只放在它自己的文件夹里，不碰系统 Python，随时可卸载；装好或卸载后自动重启后台生效。") }
+        } header: { Text("Optional Extensions") } footer: { caption("Once installed, the Word documents, spreadsheets, and presentations you name can be edited in batches right in their files, with better accuracy in a single pass. About 40 MB to download and 120 MB installed. It stays in its own folder and never touches the system Python. Uninstall it at any time; installing or removing it restarts the background service automatically.") }
     }
 
     // The plugin's own panel, or an app outside an Applications folder: a look at the release page only.
     var manualUpdate: some View {
         HStack {
-            caption(model.update.isEmpty ? "只在点按钮时查询 GitHub 发布页，不自动联网。" : model.update)
+            caption(model.update.isEmpty ? "Only checks GitHub releases when you click the button; it never connects automatically." : model.update)
             Spacer()
-            if let url = model.release { Button("前往下载新版") { NSWorkspace.shared.open(url) }.buttonStyle(.borderedProminent).tint(whaleBlue) }
-            Button("检查更新") { model.checkUpdate() }.disabled(model.update == "正在检查…")
+            if let url = model.release { Button("Download New Version") { NSWorkspace.shared.open(url) }.buttonStyle(.borderedProminent).tint(whaleBlue) }
+            Button("Check for updates") { model.checkUpdate() }.disabled(model.update == "Checking…")
         }
     }
 
     @ViewBuilder var about: some View {
         Section {
-            LabeledContent("版本", value: model.version)
+            LabeledContent("Version", value: model.version)
             if let plugin = model.stalePlugin {
-                Label("后台插件版本（\(plugin)）与小窗不一致，请退出后重新打开 Deepfall 完成升级", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Label("Background plugin version (\(plugin)) doesn't match the panel. Quit and reopen Deepfall to finish updating.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
             }
             ForEach(model.rows, id: \.0) { row in
                 LabeledContent(row.0) { HStack(spacing: 6) { dot(row.1); Text(Settings.state(row)).foregroundStyle(.secondary) } }
             }
             HStack {
                 Spacer()
-                Button(copied ? "已复制" : "复制诊断信息") {
+                Button(copied ? "Copied" : "Copy Diagnostics") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(model.diagnostics, forType: .string)
                     copied = true
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copied = false }
                 }
             }
-        } footer: { caption("诊断信息只含版本、架构和运行状态，不含密钥、用户名或文件路径。") }
+        } footer: { caption("Diagnostics include only version, architecture, and running states. They contain no keys, user names, or file paths.") }
         Section {
             #if DEEPFALL_SPARKLE
             if let updates = model.app.updates { AutoUpdateRows(updates: updates) } else { manualUpdate }
             #else
             manualUpdate
             #endif
-        } header: { Text("更新") }
+        } header: { Text("Updates") }
         Section {
             HStack {
-                caption(model.busy.isEmpty ? "停后台、移登录项、删 Deepfall 数据和专用钥匙串条目，再把应用移到废纸篓。" : model.busy)
+                caption(model.busy.isEmpty ? "Stops the background service, removes the login item, deletes Deepfall data and its dedicated Keychain item, then moves the app to the Trash." : model.busy)
                 Spacer()
-                Button("一键完全卸载…", role: .destructive) { confirming = true }
+                Button("Uninstall Completely…", role: .destructive) { confirming = true }
             }
-        } header: { Text("卸载") }
+        } header: { Text("Uninstall") }
     }
 }
 
@@ -585,14 +585,14 @@ struct AutoUpdateRows: View {
         Toggle(isOn: Binding(get: { updates.updater.automaticallyChecksForUpdates },
                              set: { updates.updater.automaticallyChecksForUpdates = $0; updates.objectWillChange.send() })) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("启动时自动检查更新")
-                Text("打开 Deepfall 时自动帮你看看有没有新版，之后每 12 小时再看一次，随时能关").font(.caption).foregroundStyle(.secondary)
+                Text("Automatically Check for Updates on Launch")
+                Text("Checks for a new version when Deepfall opens, then every 12 hours. You can turn this off at any time.").font(.caption).foregroundStyle(.secondary)
             }
         }
         HStack {
-            Text("有新版会弹窗问你，点一次「安装更新」就好；手上有活会等做完再升级。").font(.caption).foregroundStyle(.secondary)
+            Text("When a new version is available, you'll be asked to confirm. Click “Install Update” once. If a task is running, it waits until the task finishes.").font(.caption).foregroundStyle(.secondary)
             Spacer()
-            Button("检查更新") { updates.checkNow() }.disabled(!updates.canCheck)
+            Button("Check for updates") { updates.checkNow() }.disabled(!updates.canCheck)
         }
     }
 }

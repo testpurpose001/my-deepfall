@@ -54,7 +54,7 @@ namespace Deepfall
         string? pending, notice;
         int pendingBytes, browsing = -1;
         // The host's view: phase, detail, the step's target app, and a handoff to the user's own input.
-        string phase = "off", detail = "随时开始";
+        string phase = "off", detail = "Ready when you are";
         string? target, yieldId;
         int yields;
         bool speech, waiting, hostUp;
@@ -93,8 +93,8 @@ namespace Deepfall
             Look.Use(hint, TextBlock.ForegroundProperty, Look.Quiet);
             Look.Use(Look.Use(input, Control.ForegroundProperty, Look.Text), TextBoxBase.CaretBrushProperty, Look.Listen);
             Look.Use(reply, Control.ForegroundProperty, Look.Text);
-            mic = Look.Round(Ui.SymbolRegular.Mic24, "语音（连续听，停顿自动发送）", ToggleVoice);
-            stop = Look.Round(Ui.SymbolRegular.RecordStop24, "停止当前任务", StopTask);
+            mic = Look.Round(Ui.SymbolRegular.Mic24, "Voice (continuous listening; sends after a pause)", ToggleVoice);
+            stop = Look.Round(Ui.SymbolRegular.RecordStop24, "Stop Current Task", StopTask);
             // One row: whale, name, input (its hint behind it when empty), then the buttons.
             var field = new Grid { Margin = new Thickness(0, 11, 6, 11) };
             field.Children.Add(hint);
@@ -104,7 +104,7 @@ namespace Deepfall
             whale.Margin = new Thickness(4, 0, 10, 0);
             var name = Look.Use(new TextBlock { Text = "Deepfall", FontSize = 14.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) }, TextBlock.ForegroundProperty, Look.Text);
             foreach (var e in new UIElement[] { whale, name }) { DockPanel.SetDock(e, Dock.Left); bar.Children.Add(e); }
-            foreach (var b in new[] { Look.Round(Ui.SymbolRegular.ChevronUp24, "收起", Collapse), Look.Round(Ui.SymbolRegular.Settings24, "设置", FromGear), stop, mic })
+            foreach (var b in new[] { Look.Round(Ui.SymbolRegular.ChevronUp24, "Collapse", Collapse), Look.Round(Ui.SymbolRegular.Settings24, "Settings", FromGear), stop, mic })
             { b.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(b, Dock.Right); bar.Children.Add(b); }
             bar.Children.Add(field);
             // Below the capsule, in the same card: a status line with its coloured dot, then the reply.
@@ -131,10 +131,10 @@ namespace Deepfall
             // Beside the pet, a card that grows or moves to another monitor's scale is placed again; one with nothing left to show goes.
             SizeChanged += (_, __) => Anchor();
             Deactivated += (_, __) => Render();
-            finished.Tick += (_, __) => { finished.Stop(); if (notice == "已完成") { notice = null; Render(); } };
+            finished.Tick += (_, __) => { finished.Stop(); if (notice == "Done") { notice = null; Render(); } };
             tick.Tick += (_, __) => Render();
             host.Message += OnMessage;
-            host.Failed += text => { hostUp = false; phase = "off"; Say(text + " 可在托盘菜单里点「重启后台」。", true); Prep = text; settings?.Prep(); };
+            host.Failed += text => { hostUp = false; phase = "off"; Say(text + " You can click Restart Background in the tray menu.", true); Prep = text; settings?.Prep(); };
             host.Progress += text => { Say(text); Prep = text; settings?.Prep(); };
             hotkey.Pressed += OnHotkey;
             // Locking the screen pauses a running task, as on the Mac.
@@ -150,10 +150,10 @@ namespace Deepfall
         {
             tray = new Tray(this);
             Dress();
-            if (!hotkey.Register(prefs.Hotkey)) Say("快捷键 " + prefs.Hotkey + " 被别的程序占用了，在设置里换一个。", true);
+            if (!hotkey.Register(prefs.Hotkey)) Say("The shortcut " + prefs.Hotkey + " is already in use by another app. Choose a different one in Settings.", true);
             var signal = new Thread(() => { while (true) { showSignal.WaitOne(); Dispatcher.BeginInvoke(new Action(() => Toggle(true))); } }) { IsBackground = true };
             signal.Start();
-            Say("准备中…"); Prep = "准备中…";
+            Say("Preparing…"); Prep = "Preparing…";
             host.Start();
             Toggle(true);
             // Start at sign-in in the installed app as last chosen; a file from before the choice was kept takes what is set now.
@@ -220,7 +220,7 @@ namespace Deepfall
         {
             text = text.Trim();
             if (text.Length == 0) return;
-            if (!hostUp) { Say("后台还没准备好，稍等一下再发。", true); return; }
+            if (!hostUp) { Say("The background service isn't ready yet. Wait a moment and try again.", true); return; }
             if (!spoken) { input.Clear(); browsing = -1; }
             prefs.History.Remove(text);
             prefs.History.Add(text);
@@ -240,24 +240,24 @@ namespace Deepfall
         void ToggleVoice() { if (voice != null) { CancelVoice(); Render(); } else StartVoice(); }
         void StartVoice()
         {
-            if (!speech) { Say("语音还没准备好，等会儿再点麦克风。"); return; }
-            if (!Voice.HasMicrophone()) { input.Focus(); Say("没找到麦克风，直接打字跟我说吧。"); return; }
+            if (!speech) { Say("Voice isn't ready yet. Try the microphone again in a moment."); return; }
+            if (!Voice.HasMicrophone()) { input.Focus(); Say("No microphone found. You can type to me instead."); return; }
             var v = new Voice(SynchronizationContext.Current!);
             v.Gate.Utterance += audio =>
             {
                 if (voice != v || !IsVisible) return;
-                if (heard.Count >= 2) { CancelVoice(); Say("说得太快我没跟上，先关麦了，后面几句没做。"); return; }
+                if (heard.Count >= 2) { CancelVoice(); Say("That was too fast for me to follow, so I turned off the microphone. The remaining phrases were not processed."); return; }
                 heard.Enqueue(audio);
                 TranscribeNext();
             };
-            v.Lost += () => { if (voice == v) { CancelVoice(); Say("耳机或麦克风断开了，我先关麦，接好再按一次快捷键。"); } };
-            v.Silent += () => { if (voice == v) { CancelVoice(); Say("麦克风没有声音，我先关麦了：看看耳机开没开，或在系统声音设置里换个默认麦克风。", true); } };
+            v.Lost += () => { if (voice == v) { CancelVoice(); Say("Your headphones or microphone disconnected, so I turned off the microphone. Reconnect it and press the shortcut again."); } };
+            v.Silent += () => { if (voice == v) { CancelVoice(); Say("The microphone isn't picking up any sound, so I turned it off. Check that your headset is on, or choose a different default microphone in Windows sound settings.", true); } };
             v.Changed += Render;
             v.Gate.SpeakingChanged += _ => Render();
             try { v.Start(); }
             catch (Exception e) when (e is UnauthorizedAccessException || (e as COMException)?.ErrorCode == unchecked((int)0x80070005))
-            { v.Dispose(); Say("麦克风权限没开：去 设置 › 隐私和安全性 › 麦克风，打开「让桌面应用访问你的麦克风」，或者直接打字。", true); return; }
-            catch { v.Dispose(); Say("麦克风打不开，先打字跟我说吧。"); return; }
+            { v.Dispose(); Say("Microphone access is off. Go to Settings › Privacy & security › Microphone, turn on \"Let desktop apps access your microphone\", or just type instead.", true); return; }
+            catch { v.Dispose(); Say("Couldn't open the microphone. You can type to me instead."); return; }
             voice = v;
             notice = null;
             host.Send(new { action = "shown" });
@@ -268,7 +268,7 @@ namespace Deepfall
             if (voice == null || pending != null || heard.Count == 0) return;
             var audio = heard.Dequeue();
             string path;
-            try { path = Wav.Save(audio, Paths.Voice); } catch { CancelVoice(); Say("录音没准备好，我先关麦了。"); return; }
+            try { path = Wav.Save(audio, Paths.Voice); } catch { CancelVoice(); Say("The recording wasn't ready, so I turned off the microphone."); return; }
             pendingBytes = audio.Length;
             pending = Guid.NewGuid().ToString();
             Render();
@@ -312,18 +312,18 @@ namespace Deepfall
                     wasWorking = Working;
                     Render();
                     break;
-                case "reply": if (text.Length > 0) ShowReply(text, false); else if (m["stopped"]?.Value<bool>() == true) Say("已停下。"); break;
-                case "done": Say("已完成"); break;
+                case "reply": if (text.Length > 0) ShowReply(text, false); else if (m["stopped"]?.Value<bool>() == true) Say("Stopped."); break;
+                case "done": Say("Done"); break;
                 // A session that never opened (no key, no account) leaves nothing running, as the Mac panel takes it.
-                case "error": if (detail == "连接 DeepSeek Flash…") phase = "off"; ShowReply(text, true); break;
-                case "unsent": if (input.Text.Length == 0) input.Text = text; Say("这句没发出去，还在输入框里。", true); break;
+                case "error": if (detail == "Connecting to DeepSeek Flash…") phase = "off"; ShowReply(text, true); break;
+                case "unsent": if (input.Text.Length == 0) input.Text = text; Say("That message wasn't sent and is still in the input box.", true); break;
                 case "voice":
                     if ((string?)m["id"] != pending || voice == null || !IsVisible) return;
                     pending = null;
                     if (m["error"]?.Value<bool>() == true) { CancelVoice(); ShowReply(text, true); return; }
                     // At least 0.8 s of speech that came back empty: say so; a cough stays quiet.
-                    if (text.Length == 0) { if (pendingBytes >= 25600) Say("没听清，再说一次。"); else Render(); }
-                    else { Submit(text, true); Say("已听清：" + text); }
+                    if (text.Length == 0) { if (pendingBytes >= 25600) Say("I didn't catch that. Try again."); else Render(); }
+                    else { Submit(text, true); Say("Heard: " + text); }
                     TranscribeNext();
                     break;
                 case "state": State = m; hostUp = true; Prep = null; settings?.Refresh(); break;
@@ -358,12 +358,12 @@ namespace Deepfall
             }
             stop.Visibility = Working ? Visibility.Visible : Visibility.Collapsed;
             Look.Use(mic, Control.ForegroundProperty, voice != null ? Look.Listen : Look.Dim);
-            var listening = pending != null ? "识别中" : voice == null ? null : !voice.Ready ? "准备中…" : voice.Gate.Speaking ? "在听你说…" : "正在听";
-            var aside = yieldId != null ? (yields >= 4 ? "等你忙完，在托盘点「继续任务」" : "你先忙，停手几秒我接着弄") : null;
+            var listening = pending != null ? "Transcribing" : voice == null ? null : !voice.Ready ? "Preparing…" : voice.Gate.Speaking ? "Listening to you…" : "Listening";
+            var aside = yieldId != null ? (yields >= 4 ? "Waiting until you're free — click Continue Task in the tray" : "You're busy — I'll resume after a few seconds without input") : null;
             var busy = Working || phase == "paused";
             var t = (int)(clock.Elapsed.TotalSeconds - (started ?? 0));
-            hint.Text = phase == "active" && started != null ? (steps > 0 ? "第 " + steps + " 步 · " : "") + "已用 " + (t < 60 ? t + " 秒" : t / 60 + " 分 " + (t % 60).ToString("00") + " 秒")
-                : "点击打字，或按 " + prefs.Hotkey + " 说话";
+            hint.Text = phase == "active" && started != null ? (steps > 0 ? "Step " + steps + " · " : "") + "Elapsed " + (t < 60 ? t + "s" : t / 60 + "m " + (t % 60).ToString("00") + "s")
+                : "Click to type, or press " + prefs.Hotkey + " to talk";
             status.Text = listening ?? aside ?? notice ?? (busy ? detail : "");
             // The dot speaks the Mac's language: cyan listening, blue breathing at work, amber aside, warm on a problem.
             var warn = listening == null && aside == null && notice != null && warned;
@@ -372,7 +372,7 @@ namespace Deepfall
             Look.Use(dot, Shape.FillProperty, fill);
             dot.Effect = fill == Look.Listen ? glow : null;
             glow.Color = Look.Of(Look.Listen);
-            var mode = listening == "准备中…" ? "ready" : pending != null || (busy && listening == null && aside == null && notice == null && phase == "active") ? "busy" : voice?.Gate.Speaking == true ? "voice" : "";
+            var mode = listening == "Preparing…" ? "ready" : pending != null || (busy && listening == null && aside == null && notice == null && phase == "active") ? "busy" : voice?.Gate.Speaking == true ? "voice" : "";
             if (mode != breath) { breath = mode; Look.Breathe(dot, mode == "ready" ? 1.2 : mode == "busy" ? 0.9 : mode == "voice" ? 0.45 : 0); }
             statusRow.Visibility = status.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             more.Visibility = statusRow.Visibility == Visibility.Visible || reply.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
@@ -382,7 +382,7 @@ namespace Deepfall
             wasEmpty = empty;
         }
 
-        // ---- the look: 蓝铃 by default, the capsule, or an imported skin ----
+        // ---- the look: Bluebell by default, the capsule, or an imported skin ----
         // The capsule creates nothing and reads nothing. A skin that cannot show even its idle leaves the capsule, said once.
         void Dress()
         {
@@ -404,7 +404,7 @@ namespace Deepfall
             else if (IsVisible) PlaceTop();
             Render();
         }
-        void Unreadable(string dir) { if (unreadable.Add(dir)) Say("这个桌宠形象读不了，先用极简胶囊。", true); else Render(); }
+        void Unreadable(string dir) { if (unreadable.Add(dir)) Say("This desktop pet could not be read. Using the compact capsule for now.", true); else Render(); }
         // Beside the pet without taking the keyboard.
         void Pop()
         {
@@ -443,7 +443,7 @@ namespace Deepfall
             if (pet == null && IsVisible) Left -= (w - Width) / 2;
             Width = w;
         }
-        // 看看我在忙啥 from the menu: sent as a typed line would be, leaving any draft in the box.
+        // What am I up to from the menu: sent like a typed line, leaving any draft in the box.
         public void Glance() => Submit(Pet.GlanceLine, true);
         public bool CanContinue => yieldId != null;
         public bool CanStop => Working || phase == "paused";
@@ -512,7 +512,7 @@ namespace Deepfall
         }
         public string HotkeyText => prefs.Hotkey;
         public void SetAutostart(bool on) { Autostart.Set(on); prefs.StartAtSignIn = on; prefs.Save(); }
-        public void RestartHost() { hostUp = false; phase = "off"; Say("正在重启后台…"); host.Restart(); }
+        public void RestartHost() { hostUp = false; phase = "off"; Say("Restarting the background service…"); host.Restart(); }
         public void CancelPrepare() => host.Cancel();
         public void Quit()
         {

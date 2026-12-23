@@ -1,193 +1,193 @@
-# Deepfall 更新记录
+# Deepfall changelog
 
-[English](CHANGELOG.en.md)　·　[回到主页](README.md)　·　[下载最新版](https://github.com/kingcharleslzy-ai/deepfall/releases/latest)
+[Back to the README](README.md) · [Download the latest](https://github.com/kingcharleslzy-ai/deepfall/releases/latest)
 
-按版本从新到旧，记录每次发布对使用的人有什么变化。每个版本标题下面的日期是发布日期（UTC），旁边的链接是那一版的发布页和安装包。0.14.0 以前的版本见[全部发布](https://github.com/kingcharleslzy-ai/deepfall/releases)。
+What changed for people using Deepfall, newest first. The date under each heading is the release date (UTC), and the link next to it is that release's page with its installers. Versions before 0.14.0 are on the [releases page](https://github.com/kingcharleslzy-ai/deepfall/releases).
 
-## 0.22.0 新亮点
+## What's new in 0.22.0
 
 <sub>2026-12-23 · [v0.22.0](https://github.com/kingcharleslzy-ai/deepfall/releases/tag/v0.22.0)</sub>
 
-- **蓝铃和悬浮条都能调大小（Mac 和 Windows）。** 「设置 › 体验」里多了两行：桌宠大小有小、标准、大三档，悬浮条大小有紧凑、标准、宽大三档。点一下马上变，重启后还记得。躲猫猫、摸头、输入条贴着蓝铃弹出，三档都照常。没选过就是标准，和以前一样大。
-- **能直接处理 PDF。** 装了「办公文档直编」扩展的，现在能读、合并现有的 PDF，也能生成新的。用到的库随 Deepfall 一起带来，升级后就能用，不用再联网下载。生成的中文 PDF 会把字体嵌进文件，换台电脑看也不变样。
-- **文件能拖进别的窗口或别的软件（Mac）。** 比如把访达里的图片拖进画图软件。两个窗口隔得远也行，拖完窗口会回到原位。有两种还做不到：浏览器在后台时，网页里的图片和链接拖不出来；选中的一段文字也拖不动。
-- **弹出的菜单和下拉列表能用键盘选（Mac）。** 以前列表一长，打字和方向键会被拦下，选不成。
-- **填进去的数，存盘后真的保存了（Mac）。** 以前有的软件只是框里显示变了，存出来的文件还是旧数。填的时候只写字，不按回车，也不点确认。
-- **在系统的存储、打开面板里找文件夹更稳（Mac）。** 以前有时认不出自己打开的「前往文件夹」小框，做到一半停下。
-- **不容易把字打错窗口（Mac）。** 指定往某个窗口打字时，会先问一下软件光标现在在哪个窗口，不是那个窗口就停手重新核对；刚打开的窗口也能直接打字。
-- **点完按钮、窗口跟着关掉时，也会接着看结果。** 以前这一步看不到结果，得多花一步重新看。
-- **快捷动作的填空卡不再伸出屏幕（Mac）。** 以前蓝铃待在屏幕右下角时，卡片右边的“取消”和“发送”会被切掉。
-- **刚打开就退出或升级，不再卡住（Mac）。** 以前刚启动就退出，后台有时一直不走，还会留下一个小窗；刚启动就装新版，有时要干等 5 秒。两处都修好了。连带的变化：手工改过的配置文件，要重启 Deepfall 才生效；设置窗里的开关照旧马上生效。
-- **一个文件读不出来，不再拖垮整件事。** 读文件超过 15 秒没有结果就放弃，换个办法接着做。正在等你点系统授权框的不算。
-- **思考等级默认改成「低」（Mac）。** 复杂的活更容易做完，不容易反复试错；打开软件、改个设置这类简单小事，可能会慢几秒。没在「设置 › 体验」里选过思考等级的，升级后自动变成低；自己选过的不变，选的是「关闭」也一样。想更快，随时可以选回「关闭」。选低时，小窗里的步骤说明仍是中文；每一步最多可以想 60 秒，以前是 30 秒。
-- **Windows 升级后打开更快。** 换了新引擎时，旧的运行环境改在后台删，不用再等它删完才能用。
-- **Mac 升级会清掉旧的 Node.js。** 换上新版后，以前留下的旧 Node.js（约 220 MB）会自动删掉。
-- **安装包大了 2～3 MB。** 多出来的主要是处理 PDF 的库：Mac 约 12.4 MB，Windows 约 22 MB，便携版约 14 MB。
-- **从 0.21.0 或更早的版本升级（Mac）：** 会自己找到新版，弹窗里点一次“安装更新”就好，账号和各项设置原样保留。
+- **Bluebell and the bar come in three sizes, on the Mac and on Windows.** Settings › Experience has two new rows: small, standard or large for the pet, and compact, standard or roomy for the bar. A click changes it at once and it is remembered after a restart. Peekaboo, head pats and the bar opening beside her work at every size. Until you choose, everything stays at standard, the same size as before.
+- **PDFs, directly.** With the “office documents in place” extension, Deepfall now reads and merges existing PDFs and creates new ones. The libraries come with Deepfall, so they work right after the upgrade with nothing more to download. A new Chinese PDF carries its font inside the file, so it looks the same on another computer.
+- **Files can be dragged into another window or app (Mac).** For example, a picture from Finder into a drawing app. The windows need not be next to each other, and they go back to where they were. Two kinds still do not work: pictures and links cannot be dragged out of a web page while the browser is in the background, and a selected piece of text cannot be dragged.
+- **Pop-up menus and drop-down lists take the keyboard (Mac).** With a long list, typing and arrow keys used to be held back, so nothing could be picked.
+- **A value filled in is really saved (Mac).** In some apps only the field on screen changed, and the saved file still held the old value. Filling in only writes the text: it does not press Return or click a confirm button.
+- **Finding a folder in the system Save and Open panels is steadier (Mac).** Deepfall sometimes failed to recognise the “Go to Folder” box it had just opened and stopped halfway.
+- **Text is less likely to land in the wrong window (Mac).** When it types into a particular window, Deepfall first asks the app which window has the cursor, and stops to check again if it is another one. A window that was just opened can be typed into right away.
+- **When a click also closes the window, Deepfall still sees the result.** Before, that step showed nothing and it took one more step to look again.
+- **The fill-in card of a quick action stays inside the screen (Mac).** With Bluebell in the bottom right corner, the **Cancel** and **Send** buttons at the right of the card used to be cut off.
+- **Quitting or upgrading right after opening no longer hangs (Mac).** Quitting just after a start could leave the background running with a stray panel, and installing a new version just after a start could sit for 5 seconds. Both are fixed. One change comes with it: a configuration file edited by hand now takes effect after Deepfall restarts; the switches in the settings window still apply at once.
+- **One unreadable file no longer sinks the task.** A file read with no result after 15 seconds is given up and the task goes on another way. Waiting for you to answer a system permission prompt does not count.
+- **The thinking level is now Low by default (Mac).** Complex tasks are more likely to be finished, with less trial and error; simple ones, such as opening an app or changing a setting, may take a few seconds longer. If you never picked a level under Settings › Experience, the upgrade moves you to Low; a level you picked yourself stays, Off included. For more speed you can go back to Off at any time. On Low, the step notes in the bar are in English in this edition, and each step may think for up to 60 seconds instead of 30.
+- **Windows opens sooner after an upgrade.** When an upgrade brings a new engine, the old runtime is removed in the background instead of making you wait for it.
+- **Upgrading on the Mac clears out the old Node.js.** Once the new version is in place, the earlier Node.js it left behind (about 220 MB) is removed.
+- **The downloads are 2 to 3 MB larger,** mostly the PDF libraries: about 12.4 MB for the Mac, about 22 MB for Windows and about 14 MB for the portable build.
+- **Upgrading from 0.21.0 or earlier (Mac):** it finds the new version by itself; click **Install update** once in the prompt, and your account and settings stay as they are.
 
-## 0.21.0 新亮点
+## What's new in 0.21.0
 
 <sub>2026-12-21 · [v0.21.0](https://github.com/kingcharleslzy-ai/deepfall/releases/tag/v0.21.0)</sub>
 
-- **Windows 安装包瘦身超 91%。** 安装包从约 243 MB 降到约 20 MB，免安装便携包从约 235 MB 降到约 12 MB。运行环境（Node.js 和 DeepSeek 官方后台引擎，约 173 MB）改成第一次打开时再联网下载，设置窗“DeepSeek 账号”页能看到进度、可以取消，断网后点「重试」接着来；装好以后断网也能秒开。蓝铃改用一个小库直接解码内置动画，21 个动作和 0.20.0 一样。升级时换了新引擎，会先装好新的，再自动删掉旧的那套运行环境（约 600 MB），不再越升越胖。首次运行仍可能提示“Windows 已保护你的电脑”，点「更多信息 → 仍要运行」即可。
-- **国内不开代理也能装好（Mac 和 Windows）。** 下载后台组件时先各试几秒官方源和国内公共镜像（npmmirror），从快的那个下；一边下不动自动换另一边，下好的每个文件都按锁定清单校验，和官方源一字不差。想固定先用哪个，打开前设环境变量 `DEEPFALL_MIRROR=npmmirror` 或 `DEEPFALL_MIRROR=official`，另一个仍会兜底。已经装好的后台再次打开时直接沿用；新的没装全，旧的照常用。
-- **「办公文档直编（Word / Excel / PPT）」一键装卸。** Mac 和 Windows 的「设置 › 体验 › 可选扩展」里都有这张卡片，新手引导里也多了可选的一步，可以「顺手安装」，也可以直接跳过。装好后，要批量改点名的 docx、xlsx、pptx 时 Flash 直接在文件层一次改完；不装就照常在应用界面里操作。它装在独立的 Python 3.14.11 环境里，只用现成的二进制包、不编译，Mac 上不会弹出安装开发者工具的窗口；国内不开代理也会自动走公共镜像；装好或卸载后后台自动重启，马上生效，不进主安装包。
-- **后台引擎升到最新稳定版。** DSH 0.3.0-rc.4、Node.js 26.15.1、pnpm 11.29.1，办公扩展用 Python 3.14.11。从 0.20.0 升级时会联网换装新引擎，Mac 上原有的辅助功能和屏幕录制授权原样保留，不用重新允许。
-- **操作代码默认 30 秒超时，不再卡死。** 一段没写明自己要等多久的操作代码最多跑 30 秒（以前是 120 秒），写明了的仍可以放宽到 600 秒；一个窗口都没碰就超时的，会提示模型读文件用读取工具、跑命令用命令行，不再原样重试。
-- **标题栏实时说人话（Mac 和 Windows）。** 干活时标题栏不再来回闪“正在写操作代码…”，直接显示模型对这一步的中文说明，后面跟着「第 N 步 · 已用 X 秒」；空闲时计时自动停掉。
-- **Mac 重启后台修好了。** 装好或卸载办公扩展后、菜单里点「重启后台」、切换账号时，后台都会自己回来，不会再整个消失。
-- **Mac 语音没声音会提示。** 按下说话后 6 秒都没收到声音，会自动关麦，并提示看看耳机开没开、换个默认麦克风，或者直接打字，不再一直停在“准备中…”。
-- **Mac 新手引导可以一次授权文件夹（可选）。** 权限页新增「桌面、文稿、下载」按钮，想一次授完的点一下，系统会依次问这三个文件夹；不点就跟以前一样，用到时才问。打开这一页时不会弹任何窗。
-- **从 0.20.0、0.19.0、0.18.0 或 0.17.0 升级（Mac）：** 会自己找到新版，弹窗里点一次“安装更新”就好，账号和各项设置原样保留。
+- **The Windows installer is over 91% smaller.** It drops from about 243 MB to about 20 MB, and the portable build from about 235 MB to about 12 MB. The runtime (Node.js and DeepSeek's official background engine, about 173 MB) is now fetched the first time it opens; the DeepSeek account page in settings shows the progress and can cancel it, and **Retry** carries on after a dropped connection. Once installed it opens at once even offline. Bluebell's built-in animations are decoded by one small library, with the same 21 moves as 0.20.0. When an upgrade brings a new engine, the new one is installed first and the old runtime set (about 600 MB) is then removed, so upgrades no longer pile up. The first run may still show “Windows protected your PC”: click More info → Run anyway.
+- **Installs in mainland China without a proxy, on the Mac and on Windows.** It tries the official registry and a public mirror in China (npmmirror) for a few seconds each and downloads from the faster one; if one stalls it switches to the other, and every file is checked against the locked list, so it matches the official registry exactly. To choose which one goes first, set `DEEPFALL_MIRROR=npmmirror` or `DEEPFALL_MIRROR=official` before opening Deepfall; the other one still backs it up. A background that is already installed is reused as it is, and an incomplete new one never replaces a working old one.
+- **One-click “office documents in place (Word / Excel / PPT)”.** The card is under Settings › Experience › Optional extensions on the Mac and on Windows, and onboarding has a new optional step to install it on the way or skip it. With it, Flash changes the named docx, xlsx and pptx files directly in one go; without it, it works through the apps' windows as before. It lives in its own Python 3.14.11, installs ready-built packages only with nothing compiled, never brings up the Mac's developer tools prompt, uses the public mirror in China without a proxy, restarts the background by itself after installing or removing so it takes effect at once, and is not part of the main installer.
+- **The engine moves to the latest stable releases.** DSH 0.3.0-rc.4, Node.js 26.15.1 and pnpm 11.29.1, with Python 3.14.11 for the office extension. Upgrading from 0.20.0 fetches the new engine over the network; on the Mac the Accessibility and Screen Recording permissions you already gave stay as they are.
+- **Action code times out after 30 seconds by default instead of hanging.** A piece of action code that does not set its own time limit runs for 30 seconds at most (it used to be 120), while one that asks for more can still have up to 600. If it timed out without touching any window, the model is told to read files with the read tool and run commands in the shell rather than try the same again.
+- **The title bar says what is happening, on the Mac and on Windows.** Instead of flashing “writing action code…”, it shows the model's own line for the current step, followed by “step N · X s”; the timer stops by itself when idle.
+- **Restarting the background works again on the Mac.** After installing or removing the office extension, from **Restart background** in the menu, or on an account switch, the background comes back instead of disappearing.
+- **The Mac speaks up when the microphone hears nothing.** If no sound arrives within 6 seconds of starting to talk, it closes the microphone and suggests checking the headset, picking another default microphone or typing, instead of sitting on “preparing…”.
+- **Mac onboarding can ask for the folders in one go (optional).** The permissions page has a new Desktop, Documents and Downloads button: click it and macOS asks for the three folders one after another; skip it and they are asked for when first needed, as before. Opening the page brings up no prompt.
+- **Upgrading from 0.20.0, 0.19.0, 0.18.0 or 0.17.0 (Mac):** it finds the new version by itself; click **Install update** once in the prompt, and your account and settings stay as they are.
 
-## 0.20.0 新亮点
+## What's new in 0.20.0
 
 <sub>2026-12-20 · [v0.20.0](https://github.com/kingcharleslzy-ai/deepfall/releases/tag/v0.20.0)</sub>
 
-- **首次推出 Windows 版（Windows 10／11，x64）。** 同一套 DeepSeek Flash 桌控、悬浮输入条、按一下就持续聆听的语音和禁止名单，桌宠蓝铃也在，右下角托盘图标和右键蓝铃是同一份精简菜单。装在当前用户下，不用管理员权限，也不用另装 Node.js 或 DSH。安装包暂时没有 Windows 商业代码签名，第一次运行如果出现“Windows 已保护你的电脑”，点「更多信息 → 仍要运行」即可。首版不带办公文档转换引擎，仍可以直接在办公软件的界面里操作。
-- **21 态活态蓝铃，Mac 和 Windows 一模一样。** 干活时按每一步换动作：打字敲键盘、点鼠标用鼠标、写代码和命令在黑板上演算、截图读窗口时画画、联网时戴墨镜冲浪、读文件和填文件面板时搬文件夹、报错或卡住时急得流汗翻书，每个动作至少播满 1.5 秒，不乱闪。用鼠标拖起她会拎起乱蹬；不按键在她头顶来回轻蹭几下会撸头撒花；连续 3 分钟没动静就盖被子睡着，停在最后一帧、不再耗电，鼠标靠近、点她或按快捷键就醒，先伸个懒腰；晚上 11 点到早上 5 点待机时点起小台灯陪你熬夜；白天待机偶尔吃一碗大白米饭或吹个大泡泡；干完 15 秒以上的长活伸懒腰。缺这些新动作的老皮肤照常能用：缺干活动作就播干活，缺其他动作就播待机。
-- **干活时只在挡住目标窗口时才变淡。** 任务和“只教我”进行中，蓝铃始终让鼠标点击穿过去；只有她正好压在正在操作的那个窗口上时才淡到 25%，停在空桌面上就保持清晰，你能看清她在敲键盘还是在冲浪。
-- **蓝铃遇到全屏自动躲开。** 前台是全屏视频、无边框播放器或全屏远程桌面时，蓝铃离开屏幕并停下动画；退出全屏就回来。Mac 和 Windows 都一样。
-- **拖到屏幕左、右、上边会躲猫猫。** 松手时靠近右边，蓝铃整只贴着屏幕右沿，两只小爪扒着边偷看；靠近左边是同一个动作左右翻过来；靠近上边就倒挂着露出脸和眼睛。鼠标移上去她就探出来站好，移开一会儿再回去。点她、按快捷键、开口说话时立刻探出，输入条贴着整只蓝铃展开。下边和挨着另一块屏幕的那条边不躲。
-- **Mac 输入条变成一体的磨砂玻璃。** 去掉了输入框底下那块灰色内框，文字、光标和提示直接落在外层玻璃上，浅色、深色都更清楚。
-- **菜单精简到常用的几行。** 顶栏图标和右键蓝铃只留：唤出／收起小窗、快捷动作、这次只教我、停止或继续任务、有新版时的“立即升级”、蓝铃和极简胶囊切换、设置、重启后台、退出。主题、动效、思考等级、禁止名单、小本子、权限、检查更新和卸载都在设置里。
-- **前台、后台有了统一的规矩。** 这次由 Deepfall 新打开的软件会亮相到前面一次，让你看得见；本来就开着的软件照常在后台做，不抢你手上的窗口；你明确说“打开”或“切换到”时才拉到前面。拉到前面之前等键盘安静的时间从 1 秒缩短到 0.3 秒，你还在打字时照样不抢。
-- **连着追问不用重新找窗口。** 第二句起没点名别的软件时，它接着在上一句用的那个窗口里做，回车后先替模型把窗口读好；“打开某某”这种整句在第二句起也走本机秒开。新开对话、改禁止名单或那个软件已经退出时，会从头来。
-- **做完事蓝铃会开心一下。** 任务用过电脑、正常收尾时，蓝铃播一次闭眼笑捧心的庆祝动作，有新动静马上打断；出错、中断时不播。
-- **点名软件一步就位，更快亮相到前台。** 一句短指令里只点名了一个已装的软件、它又没开时，回车后先由本机一步把它打开并读好窗口，再交给模型（问句、否定句、二选一和禁止名单里的不开），目标软件亮相到前台平均快约 2 秒。指针动画从 0.25 秒缩到 0.15 秒；长任务里截图攒到 64 张才清一次旧图，少打断缓存。
-- **「看看我在忙啥」。** Mac 的快捷动作里预置了这一条，Windows 的托盘和右键蓝铃菜单里也有：点一下，它看你最前面的窗口，给一两句实用建议，或者问你要不要顺手帮忙。不点不花钱，平时不占任何资源。
-- **从 0.19.0、0.18.0 或 0.17.0 升级（Mac）：** 会自己找到新版，弹窗里点一次“安装更新”就好，账号和各项设置原样保留。
+- **Deepfall for Windows (Windows 10/11, x64).** The same DeepSeek Flash desktop control, floating input bar, tap-once voice and block list, with Bluebell too, and one short menu from the notification-area icon and from a right click on her. It installs for the current user, with no administrator rights and no Node.js or DSH to install first. The installer has no commercial Windows code-signing certificate for now, so the first run may show “Windows protected your PC”: click More info → Run anyway. This first version has no office document conversion engine; you can still work in office apps through their windows.
+- **Bluebell with 21 moves, the same on the Mac and on Windows.** At work she changes with each step: typing at a keyboard, working a mouse, chalking sums on a blackboard while code and commands run, painting while the screen is read, surfing in sunglasses on the web, carrying a folder for files and file dialogs, and sweating over a book when a step fails or gets stuck, each for at least 1.5 seconds so nothing flickers. Pick her up with the mouse and her legs kick; rub the top of her head back and forth with no button down and flowers fly; after 3 quiet minutes she tucks herself in and sleeps on her last frame, using no power, and wakes with a stretch when the pointer comes near, you click her or press the shortcut. From 11 pm to 5 am she keeps a little lamp lit at rest; by day she now and then eats a bowl of rice or blows a big bubble; after a task of 15 seconds or more she stretches. Older skins without these moves keep working: a missing step plays working and anything else plays idle.
+- **She fades only over the window being worked in.** During a task and teach me this once, every click goes straight through her; she fades to 25 % only while she sits over the window being worked in, and stays clear on an empty part of the desktop, so you can watch her type or surf.
+- **Bluebell steps aside for full screen.** With a full-screen video, a borderless player or a full-screen remote desktop in front, she leaves the screen and stops moving, and comes back when it ends. The same on the Mac and on Windows.
+- **Peekaboo at the left, right and top edges.** Drop her at the right edge and she holds on to it with both paws and peeks round, the whole of her against the edge; at the left edge the same, mirrored; at the top edge she hangs upside down so her face shows. Hover and she comes out and stands, move away and she goes back. A click, the shortcut or speaking brings her out at once, and the input bar opens beside the whole of her. The bottom edge and edges shared with another screen are left alone.
+- **One piece of frosted glass on the Mac.** The grey box under the input field is gone; text, the caret and the hint sit right on the glass, clearer in light and dark.
+- **A short menu.** The menu bar icon and a right click on Bluebell keep only show or hide the panel, quick actions, teach me this once, stop or continue a task, “upgrade now” when a new version is ready, Bluebell or the capsule, settings, restart the background and quit. Theme, motion, thinking level, block list, notebook, permissions, updates and uninstall are in Settings.
+- **One rule for the front.** An app Deepfall opens for the task comes to the front once so you can see it; an app that was already open keeps working in the background and never takes your window; saying “open” or “switch to” brings it forward. The wait for your keyboard to go quiet before bringing an app forward is 0.3 seconds instead of 1, and it still never cuts in while you type.
+- **Follow-ups go on in the same window.** From the second line on, a line that names no other app carries on in the window the last line used, read for the model as soon as you press Return; a plain “open X” line takes the local shortcut on later lines too. A new conversation, a block list change or that app quitting starts afresh.
+- **Bluebell cheers when a task is done.** When a task that used the desktop ends well, she plays her happy one-off once, cut short by anything new; not after an error or a stop.
+- **A named app in one step, in front sooner.** When a short line names just one installed app that is not running, it is opened and its window read on the computer in one step before the model starts (not for questions, negatives, either-or lines or blocked apps), so the app comes to the front about 2 seconds sooner on average. The pointer animation is 0.15 seconds instead of 0.25, and a long task clears old screenshots only once 64 have built up, keeping the cache warm longer.
+- **“What am I up to?”** A ready-made quick action on the Mac, and a row in the Windows tray and Bluebell menu: one click and it looks at your front window and gives a tip or two, or offers to help. It costs nothing until you click it.
+- **Upgrading from 0.19.0, 0.18.0 or 0.17.0 (Mac):** the app finds the new version by itself; click **Install update** once and your account and settings stay as they are.
 
-## 0.19.0 新亮点
+## What's new in 0.19.0
 
 <sub>2026-12-20 · [v0.19.0](https://github.com/kingcharleslzy-ai/deepfall/releases/tag/v0.19.0)</sub>
 
-- **原创桌面活态宠物“蓝铃（Bluebell）”，默认就在。** 新装和升级后桌面右下角住着一只会动的蓝铃：待机时呼吸眨眼，你说话时侧耳听，识别和等开工时托腮想，干活时敲键盘，做完比心，出错或等你时歪头。连续 3 分钟没动静就小憩，锁屏、熄屏、被全屏应用挡住、低电量模式、系统“减少动态效果”时都会停在静止的一帧，不耗电。比极简胶囊只多约 1 MB 内存。
-- **输入条贴着蓝铃弹出。** 闲着的时候桌面上只留蓝铃；点它、按唤醒快捷键、开口说话或收到回复时，输入条和回复气泡贴着它出现：它在屏幕下半部就弹在头顶，靠近上沿就弹在脚下，整块不出屏幕、不压住它。拖动蓝铃，展开的输入条跟着走；松手自动贴边，并记住你放在哪块屏幕的哪个位置。
-- **干活和“只教我”时不挡手。** 任务进行中或橙色教学框在场时，蓝铃变淡、鼠标点击直接穿过它落到下面的应用；停止任务随时在顶栏和菜单栏里。
-- **一键切回极简胶囊。** 右键蓝铃或点菜单栏图标，选“切回极简胶囊”，或在设置 › 体验 › 外观里换；切回后不再创建宠物、不读任何图片，界面和 0.18.0 一样。“动起来”开关关掉后只留静止的一帧。
-- **导入自己的皮肤。** 设置 › 体验 › 外观 › “导入皮肤文件夹…”：支持带 `skin.json` 的皮肤包（PNG 网格图集、PNG、WebP、GIF）、社区常见的 `pet.json` 图集，或只放一张 PNG 的文件夹。只读图片、不运行任何东西，路径越界、经过链接、尺寸超限的一律拒绝。
-- **浅色、深色、跟随系统三种主题。** 设置 › 体验 › 外观 › 主题，默认跟随系统：Mac 换浅色或深色时，悬浮小窗、操作抽屉、快捷卡片、“只教我”气泡、设置页和首次引导立刻跟着变，不用重启。浅色是白色磨砂玻璃配深色字，深色和以前一样。
-- **从 0.18.0 或 0.17.0 升级：** 会自己找到新版，弹窗里点一次“安装更新”就好，账号和各项设置原样保留。
-- 蓝铃是 Deepfall 原创美术，和代码一样用 MIT 开源协议。
+- **Bluebell, a living desktop pet, on by default.** She breathes and blinks while idle, listens while you speak, thinks while your words are recognised, types while a task runs, cheers when it is done and tilts her head on an error or a handback. After three quiet minutes she naps; locked, asleep, covered by a full-screen app, in Low Power Mode or with Reduce Motion she stands on one still frame. She costs about 1 MB more memory than the capsule.
+- **The bar opens beside her.** With nothing going on only Bluebell stays on the desktop. Click her, press the wake shortcut, start speaking or get an answer, and the input bar and reply bubble open right above her (or below, near the top of the screen), whole on screen and never over her. Drag her and an open bar follows; on release she snaps to the edge and remembers the screen and spot.
+- **Out of the way while it works.** During a task or under a teach-me frame she fades and clicks pass through her to the app below; Stop stays in the bar and the menu bar.
+- **Back to the capsule in one click,** from her right-click menu, the menu bar or Settings › Experience › Appearance. The capsule creates no pet and reads no image, exactly as in 0.18.0.
+- **Import your own skin:** a folder with `skin.json` (PNG grids, PNG, WebP, GIF), a community `pet.json` atlas, or a single PNG. Images only, nothing runs; paths outside the folder, links and oversized images are refused.
+- **Light, dark or follow the system.** Settings › Experience › Appearance › Theme, following the system by default: when the Mac switches between light and dark, the bar, the live drawer, quick cards, the teach-me bubble, Settings and setup follow at once, no restart. Light is frosted white glass with dark text; dark looks as before.
+- **Upgrading from 0.18.0 or 0.17.0:** the app finds the new version by itself; click **Install update** once. Your account and settings stay as they are.
+- Bluebell is original Deepfall artwork under the same MIT license as the code.
 
 <p align="center">
-  <img src="assets/v019-bluebell-light.png" width="48%" alt="浅色主题：桌面上坐着蓝发女仆装、带鱼尾的小桌宠蓝铃，她头顶弹出白色磨砂玻璃输入条，里面写着“想让我帮你做什么？”，右边是发送和麦克风按钮">
-  <img src="assets/v019-bluebell-dark.png" width="48%" alt="深色主题：同一只蓝铃，头顶弹出深炭色磨砂玻璃输入条，里面写着“想让我帮你做什么？”，右边是发送和麦克风按钮">
+  <img src="assets/v019-bluebell-light.png" width="48%" alt="Light theme: Bluebell, a small blue-haired pet in a maid dress with a fish tail, sits on the desktop; above her a frosted white input bar reads “What can I do for you?”, with send and microphone buttons">
+  <img src="assets/v019-bluebell-dark.png" width="48%" alt="Dark theme: the same Bluebell with a frosted charcoal input bar above her reading “What can I do for you?”, with send and microphone buttons">
 </p>
 
-## 0.18.0 新亮点
+## What's new in 0.18.0
 
 <sub>2026-12-20 · [v0.18.0](https://github.com/kingcharleslzy-ai/deepfall/releases/tag/v0.18.0)</sub>
 
-- **点得更快，开文档一步到位。** 开着动画时每次点击从约 0.6 秒降到约 0.33 秒（快四成多），动画照样默认打开。打开应用、用某个应用打开本地文件都一步完成；文件已经开着时先关掉旧窗口再重新读入，改完的稿子不会还显示旧内容。实测用 WPS 打开文件从约 20 秒降到约 9 秒，改稿后重开从 89 秒降到 61 秒，设闹钟平均从约 20 秒降到约 15 秒。
-- **一键快捷动作和本机小本子。** 存下的常用句可以在设置里起个名字，变成一键动作，打字或说出名字就执行；带填空的会先在小窗下面问你，用到剪贴板时先给你看一眼。小本子最多 12 行、只存在这台 Mac 上，在设置里随时能看能改，每次新对话只随第一句发一次；像密码、验证码、密钥的内容整条不存。
-- **“只教我”：只指不点。** 在顶栏菜单打开“只教我”，它只看不动：在屏幕上用橙色框圈出下一步该点的地方，由你自己点。框跟着窗口走，你一点、一滚动、换个应用，或按快捷键、<kbd>Esc</kbd>，框就收起。
-- **说话和多屏更顺手。** 小窗开着时按快捷键直接开麦；戴蓝牙耳机时等真正收到声音才显示“在听你说…”，不会还没收上音就让你开口；没听清会说“没听清，再说一次”。小窗出现在鼠标所在的那块屏幕上；鼠标停在小窗上时回复气泡不会收起。
-- **新装引导更稳。** 安装时显示已用时间，网络慢、后台没起来都会用大白话说清并给“重试”。屏幕录制刚打开时，后台的 DSH Computer Use 会试看一帧画面（不保存、不上传），系统要是再问一次，当场点“允许”，以后干活就不会半路弹窗。
-- **做文档更利索，没装开发者工具也不弹窗。** 用脚本做好的文档最多检查一次版式就定稿并打开，不再反复调版式拖到超时。没装 Xcode 命令行工具的 Mac 上，不会再弹出“安装命令行开发者工具”的系统窗口。
-- **从 0.17.0 升级：** 0.17.0 会自己找到新版，弹窗里点一次“安装更新”就好。
+- **Faster clicks, and documents open in one step.** With animations on, a click now takes about 0.33 s instead of about 0.6 s (over 40% faster), and the animations stay on by default. Opening an app, or a local file in an app, is one step; when the file is already open, the old window is closed and the file read again, so an edited document never shows its old content. Measured: opening a file in WPS went from about 20 s to about 9 s, reopening after an edit from 89 s to 61 s, and setting an alarm from about 20 s to about 15 s on average.
+- **One-tap actions and a local notebook.** A saved line can get a name in Settings and become a one-tap action: type or say the name and it runs. Fill-ins are asked for in a short form under the panel, and the clipboard is shown to you before it is used. The notebook holds up to 12 lines, stays on this Mac, can be viewed and edited in Settings, and goes along once with the first line of each new conversation; anything that looks like a password, code or key is not stored.
+- **Teach me: it points, you click.** Turn on **Teach me** in the menu bar menu and it only looks: an orange frame on screen marks the next thing to press, and you press it yourself. The frame follows the window and goes away when you click, scroll, switch apps, or press the shortcut or <kbd>Esc</kbd>.
+- **Smoother voice and multiple screens.** With the panel up, the shortcut opens the microphone. With a Bluetooth headset it shows “Listening…” only once sound really arrives, not before it can hear you; if nothing was understood it says so. The panel appears on the screen under the pointer, and a reply stays up while the pointer rests on the panel.
+- **A steadier first setup.** Installing shows the time taken, and a slow network or a background that does not start is explained in plain words with a Retry. When Screen Recording has just been turned on, the background DSH Computer Use takes one test frame (not saved, not sent anywhere); if macOS asks once more, click Allow there and it will not interrupt a task later.
+- **Leaner document work, and no developer-tools prompt.** A document made with a script has its layout checked at most once, then it is final and opened, instead of being re-tuned until time runs out. On a Mac without Xcode's command line tools, the "install command line developer tools" window no longer pops up.
+- **Upgrading from 0.17.0:** 0.17.0 finds the new version by itself; click **Install update** once.
 
-## 0.17.0 新亮点
+## What's new in 0.17.0
 
 <sub>2026-12-19 · [v0.17.0](https://github.com/kingcharleslzy-ai/deepfall/releases/tag/v0.17.0)</sub>
 
-- **应用自己更新，点一次就好。** `.dmg` 装的 Deepfall 内置 [Sparkle 2](https://sparkle-project.org) 应用内更新：打开时查一次，之后每 12 小时再看一次。有新版会弹窗问你，点一次“安装更新”就是全部确认；手上有任务在跑，它先等这件事做完再升级，等的时候小窗会写明，顶栏菜单里也能“这次先跳过”。新版清单和安装包都带签名校验，对不上就不装。
-- **“启动时自动检查更新”随时能关。** 在设置 › 关于与卸载 › 更新里，默认打开；关掉后不再自动联网检查，想查时点“检查更新”。用命令行或 npm 装的没有内置更新程序，照旧点“检查更新”打开发布页手动升级。
-- **开箱就有窗口蓝框和指针动画。** 操作软件时窗口边缘亮起蓝框、指针飞到要点的地方，一眼看清它在点哪。动画程序来自 DSH 官方、随 `.dmg` 一起签名公证。不想要就在设置 › 体验里关掉“操作时显示蓝框和指针动画”，只静态标出位置，会略快一点。
-- **几处不该停的不再停。** 手轻搭在鼠标上不再让任务卡住；还没选定要操作的软件时，你在别处打字（比如输密码）不会把它叫停；做完的事不再误报成“没核实”；说“打开某某再做某事”时，不会去打开一个不存在的应用。
-- **升级失败能自己修好。** 升级中途出错时点“重试”，会重新装一遍随包带的插件，缺了文件的旧插件也能补齐；查更新时小窗不再卡住。
+- **The app updates itself, with one click.** Deepfall installed from the `.dmg` now carries [Sparkle 2](https://sparkle-project.org) in-app updates: it checks once when it opens and every 12 hours after. When a new version is out it asks you, and one click on **Install update** is the whole consent. If a task is running, the upgrade waits until that task is done; the panel says so, and the menu bar menu lets you skip this time. Both the update feed and the download are signature-checked, and anything that does not match is refused.
+- **"Check for updates on launch" can be switched off at any time.** It lives in Settings › About & Uninstall › Updates and is on by default. With it off, nothing goes out on its own; press **Check for updates** when you want to look. Installs from the terminal or npm have no built-in updater and keep the manual check, which opens the release page.
+- **Window border and pointer animations out of the box.** While it operates an app, the window edge lights up in blue and the pointer flies to the spot it is about to click, so you can see what it is doing. The animator is DSH's own, signed and notarized inside the `.dmg`. To turn it off, switch off **Show blue border and pointer animation while operating** in Settings › Experience; the spot is then marked without motion, a little faster.
+- **Fewer needless stops.** A hand resting on the mouse no longer stalls a task. Typing in another window (a password prompt, say) before it has picked the app to operate no longer stops it. A finished task is no longer reported as unchecked, and "open X and do Y" no longer opens an app that does not exist.
+- **A failed upgrade can repair itself.** **Retry** after an upgrade error reinstalls the bundled plugin, filling in files missing from a damaged copy. Checking for updates no longer freezes the panel.
 
 <p align="center">
-  <img src="assets/v017-settings-experience.png" width="48%" alt="设置窗“体验”：第一个开关“操作时显示蓝框和指针动画”已打开，说明写着操作软件时窗口边缘亮起蓝框、指针飞到要点的地方，关掉后只静态标出位置、会略快一点；下面是默认展开实时操作与代码抽屉、没有麦克风时提示改用打字两个开关，以及思考等级“关闭／低／中／高”四档">
-  <img src="assets/v017-settings-about-update.png" width="48%" alt="设置窗“关于与卸载”：版本 0.17.0，后台宿主、悬浮小窗运行中，登录时自动启动已开启；“更新”一栏里“启动时自动检查更新”开关已打开，说明写着打开 Deepfall 时自动看有没有新版、之后每 12 小时再看一次，下面一行写着有新版会弹窗问你、点一次“安装更新”就好、手上有活会等做完再升级，右边是“检查更新”按钮">
+  <img src="assets/v017-settings-experience.png" width="48%" alt="Settings, Experience pane: the first switch, “Show blue border and pointer animation while operating”, is on; its note says the window edge lights up blue and the pointer flies to the spot, and that turning it off only marks the spot, a little faster. Below are the live actions and code drawer switch, the no-microphone hint switch and the four thinking levels">
+  <img src="assets/v017-settings-about-update.png" width="48%" alt="Settings, About & Uninstall pane: version 0.17.0, host and panel running, start at login on; under Updates, the “Check for updates on launch” switch is on, with a note that it checks when Deepfall opens and every 12 hours after, a line saying a new version asks you once and waits for the task at hand, and a “Check for updates” button">
 </p>
 
-**从 0.16.x 升级**：旧版还没有内置更新，这一次请手动下载 0.17.0 的 `.dmg` 覆盖安装（见下面的[从旧版升级](#从旧版升级)）。装好 0.17.0 以后，新版本都会自己找上门。
+**Upgrading from 0.16.x:** older versions have no built-in updater, so download the 0.17.0 `.dmg` by hand this once (see [Upgrading from an earlier version](#upgrading-from-an-earlier-version) below). From 0.17.0 on, new versions come to you.
 
-## 0.16.1 修复与体验
+## What's new in 0.16.1
 
 <sub>2026-12-19 · [v0.16.1](https://github.com/kingcharleslzy-ai/deepfall/releases/tag/v0.16.1)</sub>
 
-- **macOS 27.3 上引导页的权限按钮点了有反应。** 新手引导和设置里的权限按钮每次都会重新打开系统设置，27.3 起“辅助功能”会落到“隐私与安全性”页面，不再点了没动静。
-- **从挂载的安装盘直接打开，麦克风也会正常询问。** 第一次点麦克风会弹出系统授权框，不再悄悄被拒；被拒后会说清去哪打开，或者改用打字。
-- **戴蓝牙耳机、AirPods 开麦不再卡住。** 开麦时耳机切到通话模式，小窗会自动接上新的声音输入继续听，不再一直停在“正在听”；耳机断开又没有别的麦克风时，会提示并关麦。
-- **输入框跟着内容长高。** 1～4 行自动拉高，再多就在框内按整行滚动，顶部不露半截字；回车发送，⇧ 回车换行。
-- **出状况会主动弹出来说清楚。** 小窗收起时遇到失败、需要你核对的停止或禁止名单拦截，会自动弹出并用橙色提示；等系统授权时小窗上也会写明。
-- **网页打不开会换个来源。** 没有代理时同一个网站连续两次打不开，会改找别的来源，不在同一个地方反复撞墙。
-- **说话更像人。** 小窗提示和回复都改成一两句自然的大白话，不带格式符号和术语。
+- **Permission buttons respond on macOS 27.3.** The permission buttons in the onboarding and Settings open System Settings again every time, and from 27.3 Accessibility lands on Privacy & Security instead of doing nothing.
+- **The microphone asks even when opened straight from the disk image.** The first click on the microphone shows the macOS prompt instead of a silent refusal; after a refusal it says where to turn it on, or to type instead.
+- **Bluetooth headsets and AirPods no longer get stuck.** When the headset switches to its call mode as the mic opens, the panel picks up the new audio input and keeps listening instead of staying on "listening" forever; if the headset drops and no other microphone is left, it says so and closes the mic.
+- **The input box grows with your text.** It grows from one to four lines and then scrolls inside in whole lines, with no half-cut line at the top. Return sends, Shift+Return adds a line.
+- **Problems surface on their own.** With the panel collapsed, a failure, a stop that needs your check or a block-list refusal opens it with an orange notice; waiting on a system prompt is shown in the bar too.
+- **Another source when a page will not load.** Without a proxy, two failed fetches from the same site in a row make it look for another source instead of retrying the same place.
+- **It talks like a person.** Panel notices and replies are a sentence or two in everyday words, without formatting symbols or jargon.
 
-## 0.16.0 新亮点
+## What's new in 0.16.0
 
 <sub>2026-12-19 · [v0.16.0](https://github.com/kingcharleslzy-ai/deepfall/releases/tag/v0.16.0)</sub>
 
-- **授权归属更清楚：文件夹询问显示“Deepfall”。** 后台改由已签名的 `Deepfall` 主程序带起并常驻。需要读桌面、下载、文稿时，系统询问的是“Deepfall”并附中文用途说明，不再弹出来历不明的“node”。登录时自动启动和手动打开用的是同一个后台，授权一次两边都认。
-- **权限引导跟着系统版本走，设置 › 系统权限重新分组。** 按你的 macOS 版本说清去哪打开：27 以前在“辅助功能”，27 在“设备控制和数据访问”，27.3 起系统可能打开“系统与 App 保护覆盖”。点哪一项就只申请哪一项，点屏幕录制不再连带弹出辅助功能。设置页分成“电脑操作（核心必需）”和“按需使用”两组：日历、提醒事项实时显示授权状态，桌面、下载、文稿一行说明用到时才问，并可直达系统设置。
-- **电脑操作更稳。** 动作后后台已经带回整个窗口的控件时直接用，不再紧接着把同一个窗口重读一遍；当前网页很长时可以分段直接读正文（约 6000 字一段），不用额外授权，只读到一部分会明说，密码、输入框内容和链接地址一律不读。文件访问超时或被取消，不再误当成你永久拒绝。
-- **升级和卸载更稳。** 用命令行重装升级时，沿用原来的自定义目录、钥匙串条目名和登录时自动启动开关；卸载先等后台完全退出，再删数据和专用钥匙串条目，成功后才把应用移到废纸篓。
-- **电脑控制分层规范。** 新能力先归到“通用桌面操作／通用本机执行／受控系统接口／可插拔扩展”四层之一，只在该层的共用入口改一次，不为单个软件堆特判。十条规矩写在 [AGENTS.md](AGENTS.md)。
+- **Clearer ownership of grants: folder prompts say "Deepfall".** The background process is now started and kept by the signed `Deepfall` app. When it needs to read Desktop, Downloads or Documents, macOS asks on behalf of "Deepfall" with a plain reason, instead of an unfamiliar "node". Start at login and opening the app by hand use the same background process, so one grant covers both.
+- **Permission guidance follows your macOS version, and Settings › System Permissions is regrouped.** It tells you where to look on your version: Accessibility before macOS 27, Device Control and Data Access on 27, and from 27.3 macOS may open System & App Protection Override. Each card asks only for the grant you clicked, so Screen Recording no longer pops up Accessibility too. The pane is split into “Computer control (required)” and “On demand”: Calendar and Reminders show their live status, and a Desktop, Downloads and Documents row explains that macOS asks when first needed and leads to System Settings.
+- **Steadier computer control.** When the host already returned a whole window's controls after an action, that is used directly instead of reading the same window again. A long web page in the current window can be read as text in parts of about 6000 characters with no extra permission; it says plainly when it read only part, and never returns passwords, input contents or link addresses. A file access that times out or is cancelled no longer counts as your permanent refusal.
+- **Steadier upgrades and uninstall.** Reinstalling from the terminal keeps your custom folders, keychain item name and start-at-login switch. Uninstall waits for the background process to exit fully before it removes the data and the keychain item, and only then moves the app to the Trash.
+- **A layered standard for computer control.** New abilities go into one of four layers (general desktop actions, general local tools, guarded system interfaces, pluggable extensions) and are changed once at that layer's shared entry, never patched for a single app. The ten rules are in [AGENTS.md](AGENTS.md).
 
 <p align="center">
-  <img src="assets/v016-settings-permissions.png" width="48%" alt="设置窗“系统权限”：上方“电脑操作（核心必需）”一组里，辅助功能和屏幕录制都属于 DSH Computer Use 并显示已允许，下面一行写着去“设备控制和数据访问”里打开；下方“按需使用”一组里，麦克风、日历、提醒事项属于 Deepfall 并显示已允许，最后一行“桌面、下载、文稿 · 用到时由系统询问一次”旁边是“前往系统设置”按钮">
-  <img src="assets/v016-settings-about.png" width="48%" alt="设置窗“关于与卸载”：版本 0.16.0，后台宿主、悬浮小窗运行中，电脑操作辅助程序未运行（还没开始操作时的正常待机），登录时自动启动已开启；“更新”一栏显示已是最新版本（当前 v0.16.0）">
+  <img src="assets/v016-settings-permissions.png" width="48%" alt="Settings, System Permissions pane: the top group, computer control (required), lists Accessibility and Screen Recording for DSH Computer Use, both allowed, with a note to turn it on in Device Control and Data Access; the on-demand group below lists the microphone, Calendar and Reminders for Deepfall, all allowed, and a last row, Desktop, Downloads and Documents, asked by macOS when first needed, with a button to open System Settings">
+  <img src="assets/v016-settings-about.png" width="48%" alt="Settings, About & Uninstall pane: version 0.16.0, host and panel running, the computer-use helper not running (normal before any action), start at login on; the Update row says it is the latest version (current v0.16.0)">
 </p>
 
-### 从旧版升级
+### Upgrading from an earlier version
 
-下载新版 `.dmg`，把 `Deepfall` 拖进“应用程序”覆盖旧版，然后**双击打开新应用一次**。它会自动把后台插件升级到同一版本，原来的 DeepSeek 账号、自定义目录、登录时自动启动开关和各项偏好都保留，不用重走新手引导。
+Download the new `.dmg`, drag `Deepfall` into Applications to replace the old one, then **open the new app once**. It upgrades the background plugin to the same version by itself and keeps your DeepSeek account, custom folders, start-at-login switch and preferences, with no need to go through the onboarding again.
 
-## 0.15.0 新亮点
+## What's new in 0.15.0
 
 <sub>2026-12-18 · [v0.15.0](https://github.com/kingcharleslzy-ai/deepfall/releases/tag/v0.15.0)</sub>
 
-- **后台干活不打断，碰到同一个应用立刻礼让。** 你在别的应用里动鼠标、滚动或打字，它不再停下；你在它正在操作的应用里按键或点击，它立刻停手，空闲后重新看窗口自动继续。
-- **更稳更快。** 换桌面壁纸由小窗直接设置，这一步约 0.3 秒，不用打开系统设置；在网页画布这类自绘界面上按像素点击后，马上带回新截图再看一眼，点得更准；不再误报“卡住了”。
-- **直接写系统日历和提醒事项。** 让它“明早 9 点提醒我交报告”“周五下午加个会”，会直接新建苹果“提醒事项”或“日历”日程。第一次用时系统各问一次授权，拒绝后不再反复打扰；把“日历”“提醒事项”加进应用禁止名单，它就不会写。
-- **日常操作更顺手。** 输入框里按 <kbd>↑</kbd>／<kbd>↓</kbd> 翻出本次对话发过的指令，没发出去的草稿按 <kbd>↓</kbd> 还能找回；顶栏菜单里可以收藏常用指令，任务执行中点它只填进输入框，不会打断当前任务。设置 › 关于与卸载新增“检查更新”。
-- **不会擅自强退你的应用。** 它不会用活动监视器、强制退出窗口或命令行去强行结束你正在用的桌面应用；应用卡住时会停下来告诉你。
+- **Keeps working while you use other apps, and yields at once in its own.** Moving, scrolling or typing in another app no longer stops it. A key press or click in the app it is operating stops it right away, and it rereads the window and continues by itself once you are idle.
+- **Steadier and faster.** The panel sets the desktop picture itself: that step takes about 0.3 seconds, with no trip to System Settings. After a pixel click on a self-drawn area such as a web canvas, a fresh screenshot comes straight back, so the next click lands more accurately. False "stuck" reminders are gone.
+- **Writes to Calendar and Reminders directly.** Say "remind me to send the report at 9 tomorrow" or "add a meeting on Friday afternoon" and it creates the item in Apple's Reminders or Calendar. The system asks once for each the first time, and a refusal is never asked again. Put Calendar or Reminders on the block list and it will not write to them.
+- **Smoother everyday use.** In the input box, <kbd>↑</kbd> and <kbd>↓</kbd> walk the lines you sent in this conversation, and <kbd>↓</kbd> brings back an unsent draft. The menu bar menu keeps favourite instructions; picking one while a task runs only fills the box and does not interrupt the task. Settings › About & Uninstall gains a **Check for updates** button.
+- **It never force quits your apps.** It will not use Activity Monitor, the Force Quit window or the command line to kill a desktop app you are using. When an app hangs, it stops and tells you.
 
-## 0.14.1 体验升级
+## What's new in 0.14.1
 
 <sub>2026-12-18 · [v0.14.1](https://github.com/kingcharleslzy-ai/deepfall/releases/tag/v0.14.1)</sub>
 
-- **正式蓝鲸图标。** 程序坞、启动台和“应用程序”里都换上了深蓝底亮蓝鲸鱼的正式图标。
-- **聚焦搜索只出现一个 Deepfall。** 插件里自带的小窗不再被当成第二个应用，聚焦和启动台里只剩你装好的那一个。
-- **2～3 行极简代码条。** 执行中小窗下方只露最新的 1～3 整行步骤和代码，不再盖住半个屏幕；代码条**不拦鼠标**，被它盖住的按钮照样点得中。
-- **4 档思考等级。** 设置 › 体验里可选“关闭／低／中／高”。默认关闭，最快；复杂的跨软件任务可以按需调高，切换后自动开启新对话。
-- **闲置 10 分钟自动开新对话。** 隔了一阵再说新指令，会从干净的新对话开始，不被之前的上下文带偏。
-- **退出应用不再被重新打开。** 让它“关闭 Safari 浏览器”这类整个退出的指令，会走应用自己的“退出”菜单，退出后不会被自动拉起来。
+- **The real whale icon.** The Dock, Launchpad and Applications now show the deep-blue icon with a bright blue whale.
+- **One Deepfall in Spotlight.** The panel carried inside the plugin no longer counts as a second app, so Spotlight and Launchpad list only the one you installed.
+- **A slim 2–3 line code strip.** While working, the strip under the panel shows only the latest one to three whole lines of steps and code instead of covering half the screen. It **does not catch the mouse**, so a button under it still gets clicked.
+- **Four thinking levels.** Settings › Experience offers Off, Low, Medium and High. Off is the default and the fastest; raise it for complex cross-app tasks. Switching starts a new conversation.
+- **A fresh conversation after 10 idle minutes.** A new instruction after a long pause starts clean, so earlier context does not lead it astray.
+- **Quit apps stay quit.** An instruction such as "quit Safari" goes through the app's own Quit menu, and the app is not opened again afterwards.
 
-## 0.14.0 新亮点
+## What's new in 0.14.0
 
 <sub>2026-12-18 · [v0.14.0](https://github.com/kingcharleslzy-ai/deepfall/releases/tag/v0.14.0)</sub>
 
-### 1. 5 步原生新手引导：零终端自动装环境，权限实时亮绿灯
+### 1. A native five-step onboarding: no terminal, live permission lights
 
-第一次打开 `Deepfall.app`，按“欢迎 → 连接 → 权限 → 唤醒 → 试跑”五步走完就能用。新电脑没装过 DSH 或 Node.js 也没关系，引导会联网自动装好专用后台（视网络 1～5 分钟），不碰你的日常 DSH。权限页在系统设置里一打开就自动变绿，不用重启。
-
-<p align="center">
-  <img src="assets/v014-onboarding-welcome.png" width="32%" alt="新手引导第一步“欢迎”：蓝鲸图标、Deepfall 和三条要点说明">
-  <img src="assets/v014-onboarding-permissions.png" width="32%" alt="新手引导“权限”页：辅助功能、屏幕录制已允许并亮绿灯，麦克风待允许">
-  <img src="assets/v014-onboarding-wake.png" width="32%" alt="新手引导“唤醒”页：大号显示当前快捷键 ⌥ 空格，下方五个预设和三张说明卡片">
-</p>
-
-### 2. 6 组原生设置窗口（<kbd>⌘</kbd> + <kbd>,</kbd>）
-
-顶部菜单栏 Deepfall 图标 › “设置…”（<kbd>⌘</kbd> + <kbd>,</kbd>）。六组设置一目了然：**常规与唤醒**（快捷键、登录时自动启动、重新运行引导）、**DeepSeek 账号**、**系统权限**、**应用禁止名单**、**体验**（光标动画、代码条、无麦提示、思考等级）、**关于与卸载**（运行状态、复制诊断信息、一键完全卸载）。
+The first time you open `Deepfall.app`, five steps (Welcome → Connect → Permissions → Wake → Try it) get you going. A new Mac without DSH or Node.js is fine: the onboarding downloads and installs the dedicated background service by itself (1–5 minutes depending on your network) and leaves your everyday DSH alone. Each permission turns green the moment you allow it in System Settings, with no restart.
 
 <p align="center">
-  <img src="assets/v014-settings-general.png" width="45%" alt="设置窗“常规与唤醒”：当前快捷键、五个预设、录制新快捷键和登录时自动启动开关">
-  <img src="assets/v014-settings-experience.png" width="45%" alt="设置窗“体验”：光标飞行动画、默认展开实时操作与代码抽屉、没有麦克风时提示改用打字三个开关，下方思考等级“关闭／低／中／高”四档，默认选中关闭">
+  <img src="assets/v014-onboarding-welcome.png" width="32%" alt="Onboarding Welcome step: the whale icon, Deepfall and three key points">
+  <img src="assets/v014-onboarding-permissions.png" width="32%" alt="Onboarding Permissions step: Accessibility and Screen Recording allowed with green lights, the microphone still to allow">
+  <img src="assets/v014-onboarding-wake.png" width="32%" alt="Onboarding Wake step: the current shortcut ⌥ Space shown large, five presets below and three tip cards">
 </p>
 
-### 3. 实时一句话进度＋2～3 行代码条（鼠标直接穿透）
+### 2. A native settings window with six panes (<kbd>⌘</kbd> + <kbd>,</kbd>)
 
-执行中小窗用一句话告诉你它在干嘛：“正在看屏幕…”“正在写操作代码…”“正在点击…”。点小箭头展开下方的深色代码条，只显示最新的 1～3 整行步骤和操作代码。代码条在执行中**不拦鼠标**，它要点的东西就算被代码条盖住也照样点得中；做完后可以滚动回看、选中复制。
+Deepfall icon in the menu bar › **Settings…** (<kbd>⌘</kbd> + <kbd>,</kbd>). Six panes: **General & Wake** (shortcut, start at login, rerun the onboarding), **DeepSeek Account**, **Permissions**, **App Block List**, **Experience** (pointer animation, code strip, no-microphone hint, thinking level) and **About & Uninstall** (live status, copy diagnostics, one-click full uninstall).
 
 <p align="center">
-  <img src="assets/v014-live-code-drawer.png" width="70%" alt="执行中的小窗：顶部写着“正在点击…”和红色停止按钮，下方深色代码条里是 3 整行步骤和操作代码，底下画布上的 9 号圆透过代码条可见">
+  <img src="assets/v014-settings-general.png" width="45%" alt="Settings, General & Wake pane: the current shortcut, five presets, record a new shortcut and the start-at-login switch">
+  <img src="assets/v014-settings-experience.png" width="45%" alt="Settings, Experience pane: switches for the pointer flight animation, opening the live code drawer by default and the no-microphone hint, and the thinking level with Off, Low, Medium and High, Off selected">
 </p>
 
-### 4. 更快更稳
+### 3. One-line live progress and a 2–3 line code strip that clicks pass through
 
-同一台 Mac 实测：网页画布按顺序点 12 个圆最快 **11.7 秒、0 次错点**；类后台的网页台账改数量、改状态、汇总金额 **20.6 秒**完成；跨软件办公全程 **0 个系统弹窗**。
+While working, the panel says in one short line what it is doing: looking at the screen, writing action code, clicking. Click the small arrow to open the dark code strip below, which shows the latest one to three whole lines of steps and action code. While a task runs, the strip **does not catch the mouse**: anything Deepfall needs to click under it still gets clicked. When the task ends you can scroll back and select the code.
+
+<p align="center">
+  <img src="assets/v014-live-code-drawer.png" width="70%" alt="The panel while working: “Clicking…” with a red Stop button, and the dark code strip below showing three whole lines of steps and action code, with circle 9 on the canvas visible through it">
+</p>
+
+### 4. Faster and steadier
+
+Measured on one Mac: clicking 12 circles in order on a web canvas in as little as **11.7 seconds with 0 misclicks**; editing a quantity and a status and totalling amounts in a back-office-style web ledger in **20.6 seconds**; cross-app office work with **0 system prompts**.

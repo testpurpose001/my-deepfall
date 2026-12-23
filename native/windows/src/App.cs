@@ -82,14 +82,14 @@ namespace Deepfall
         public static string Version => Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
         public static async Task<string> Check()
         {
-            if (Feed == "") return "这个版本没有配置更新源。";
+            if (Feed == "") return "No update source is configured for this build.";
             var manager = new UpdateManager(Feed);
-            if (!manager.IsInstalled) return "直接运行的副本不自动更新，请用安装包安装。";
+            if (!manager.IsInstalled) return "This copy is running directly and cannot update itself. Install it with the installer to receive updates.";
             var info = await manager.CheckForUpdatesAsync();
-            if (info == null) return "已经是最新版 " + manager.CurrentVersion + "。";
+            if (info == null) return "You're already on the latest version (" + manager.CurrentVersion + ").";
             await manager.DownloadUpdatesAsync(info);
             ready = info;
-            return "新版 " + info.TargetFullRelease.Version + " 下载好了，手上没事时自动重启安装。";
+            return "Version " + info.TargetFullRelease.Version + " has been downloaded. It will install automatically after a restart once no task is running.";
         }
         // Only when no task runs and the panel is down; Velopack ends whatever still runs from the old folder.
         public static void Apply(Host host)
@@ -113,16 +113,16 @@ namespace Deepfall
                 item.Click += (_, __) => click();
                 return item;
             }
-            var resume = Item("继续任务", Ui.SymbolRegular.Play24, panel.Continue);
-            var stop = Item("停止当前任务", Ui.SymbolRegular.RecordStop24, panel.StopTask);
+            var resume = Item("Continue Task", Ui.SymbolRegular.Play24, panel.Continue);
+            var stop = Item("Stop Current Task", Ui.SymbolRegular.RecordStop24, panel.StopTask);
             var look = Item("", Ui.SymbolRegular.Emoji24, panel.ToggleLook);
             var menu = new ContextMenu { FontFamily = Look.Font, MinWidth = 200 };
-            foreach (var i in new object[] { Item("显示或收起小窗", Ui.SymbolRegular.Window24, () => panel.Toggle(false)), Item(Pet.Glance, Ui.SymbolRegular.Eye24, panel.Glance),
+            foreach (var i in new object[] { Item("Show or Hide Panel", Ui.SymbolRegular.Window24, () => panel.Toggle(false)), Item(Pet.Glance, Ui.SymbolRegular.Eye24, panel.Glance),
                 new Separator(), resume, stop, new Separator(), look,
-                Item("设置…", Ui.SymbolRegular.Settings24, () => panel.OpenSettings(null)), Item("重启后台", Ui.SymbolRegular.ArrowClockwise24, panel.RestartHost), new Separator(),
-                Item("退出 Deepfall", Ui.SymbolRegular.Power24, panel.Quit) })
+                Item("Settings…", Ui.SymbolRegular.Settings24, () => panel.OpenSettings(null)), Item("Restart Background", Ui.SymbolRegular.ArrowClockwise24, panel.RestartHost), new Separator(),
+                Item("Quit Deepfall", Ui.SymbolRegular.Power24, panel.Quit) })
                 menu.Items.Add(i);
-            menu.Opened += (_, __) => { resume.IsEnabled = panel.CanContinue; stop.IsEnabled = panel.CanStop; look.Header = panel.PetOn ? "切回极简胶囊" : "开启桌宠蓝铃"; };
+            menu.Opened += (_, __) => { resume.IsEnabled = panel.CanContinue; stop.IsEnabled = panel.CanStop; look.Header = panel.PetOn ? "Switch to Compact Capsule" : "Show Bluebell"; };
             return menu;
         }
     }

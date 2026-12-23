@@ -22,11 +22,11 @@
 <key>SURequireFeedBundleIdentifier</key><true/>
 <key>SUAllowsPackageUpdates</key><false/>
 <key>SUSignedFeedFailureExpirationInterval</key><integer>0</integer>
-<key>NSMicrophoneUsageDescription</key><string>唤醒语音后持续收音，停顿时将语音交给 DeepSeek 识别并自动执行。收起悬浮窗即关麦。</string>
-<key>NSRemindersFullAccessUsageDescription</key><string>你让 Deepfall 添加提醒事项时，直接写入“提醒事项”，不必打开应用逐项点选。</string>
-<key>NSCalendarsFullAccessUsageDescription</key><string>你让 Deepfall 添加日程时，直接写入“日历”，不必打开应用逐项点选。</string>
-<key>NSDesktopFolderUsageDescription</key><string>仅在你明确要求读取、修改或整理“桌面”上的文件时访问。</string>
-<key>NSDownloadsFolderUsageDescription</key><string>仅在你明确要求读取、修改或整理“下载”里的文件时访问。</string>
-<key>NSDocumentsFolderUsageDescription</key><string>仅在你明确要求读取、修改或整理“文稿”里的文件时访问。</string>
+<key>NSMicrophoneUsageDescription</key><string>Deepfall listens continuously after you wake voice mode, sends your speech to DeepSeek for transcription when you pause, and acts on it automatically. Collapsing the floating panel turns off the microphone.</string>
+<key>NSRemindersFullAccessUsageDescription</key><string>Lets Deepfall add reminders directly to Reminders when you ask, without opening the app and clicking through each item.</string>
+<key>NSCalendarsFullAccessUsageDescription</key><string>Lets Deepfall add events directly to Calendar when you ask, without opening the app and clicking through each item.</string>
+<key>NSDesktopFolderUsageDescription</key><string>Deepfall accesses files on your Desktop only when you explicitly ask it to read, edit, or organize them.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>Deepfall accesses files in Downloads only when you explicitly ask it to read, edit, or organize them.</string>
+<key>NSDocumentsFolderUsageDescription</key><string>Deepfall accesses files in Documents only when you explicitly ask it to read, edit, or organize them.</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>

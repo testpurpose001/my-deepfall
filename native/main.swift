@@ -51,7 +51,7 @@ final class Entry: NSTextView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         if string.isEmpty && !hasMarkedText() {
-            ((placeholder.isEmpty ? "想让我帮你做什么？" : placeholder) as NSString).draw(at: NSPoint(x: 11 * zoom, y: placeholder.isEmpty ? 0 : zoom), withAttributes: [
+            ((placeholder.isEmpty ? "What can I help you do?" : placeholder) as NSString).draw(at: NSPoint(x: 11 * zoom, y: placeholder.isEmpty ? 0 : zoom), withAttributes: [
                 .foregroundColor: ink(placeholder.isEmpty ? 0.5 : 0.8),
                 .font: placeholder.isEmpty ? font ?? NSFont.systemFont(ofSize: 13 * zoom) : NSFont.systemFont(ofSize: 11 * zoom)])
         }
@@ -417,17 +417,17 @@ final class Deepfall: NSObject, NSApplicationDelegate {
     // What was already typed, recorded or redirecting goes through, as do stopping and redirecting.
     func held() -> Bool {
         guard holding, !working else { return false }
-        say("马上就升级了，升级好再跟我说", seconds: 5)
+        say("Updating any moment now. Ask me again once it's done.", seconds: 5)
         return true
     }
     var clipSaved: [[NSPasteboard.PasteboardType: Data]]?, clipOwned = 0, clipTimer: Timer?
-    // 只教我: each line goes as a lesson until switched off, or ten minutes after the last one; the frame it draws.
+    // Teach mode: each line goes as a lesson until switched off, or ten minutes after the last one; it draws the frame.
     var teach = false, teachAt = 0.0, asks = 0
     let guide = Guide(), unmark = NSButton()
     // The wake shortcut presets; the first that registers is the default.
     let presets: [(key: UInt32, mods: UInt32, label: String)] = [
-        (UInt32(kVK_Space), UInt32(optionKey), "⌥ 空格"), (UInt32(kVK_Space), UInt32(optionKey | controlKey), "⌃⌥ 空格"),
-        (UInt32(kVK_Space), UInt32(cmdKey | shiftKey), "⌘⇧ 空格"), (UInt32(kVK_Space), UInt32(controlKey | cmdKey), "⌃⌘ 空格"),
+        (UInt32(kVK_Space), UInt32(optionKey), "⌥ Space"), (UInt32(kVK_Space), UInt32(optionKey | controlKey), "⌃⌥ Space"),
+        (UInt32(kVK_Space), UInt32(cmdKey | shiftKey), "⌘⇧ Space"), (UInt32(kVK_Space), UInt32(controlKey | cmdKey), "⌃⌘ Space"),
         (UInt32(kVK_ANSI_D), UInt32(optionKey), "⌥ D")]
 
     func emit(_ action: String, text: String? = nil, id: String? = nil, only: Bool = false, keep: String? = nil) {
@@ -489,7 +489,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
             }
             if b === closeButton { surface.addSubview(b) } else { glass.addSubview(b) }
         }
-        button(title, "waveform", "输入指令", #selector(edit), blue)
+        button(title, "waveform", "Enter a command", #selector(edit), blue)
         if let url = Bundle.main.url(forResource: "Whale", withExtension: "svg") {
             whale.image = NSImage(contentsOf: url)
         }
@@ -497,15 +497,15 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         glass.addSubview(whale)
         title.imagePosition = .imageLeading
         title.alignment = .left
-        button(stop, nil, "停止", #selector(stopNow), .systemRed)
-        button(unmark, nil, "收起标注", #selector(unmarkNow), blue)
+        button(stop, nil, "Stop", #selector(stopNow), .systemRed)
+        button(unmark, nil, "Clear Markup", #selector(unmarkNow), blue)
         guide.gone = { [weak self] in self?.render() }
-        button(closeButton, "xmark.circle.fill", "收起并关麦", #selector(collapse))
+        button(closeButton, "xmark.circle.fill", "Collapse and Mute", #selector(collapse))
         closeButton.isHidden = true
         surface.hover = { [weak self] inside in self?.closeButton.isHidden = !inside; self?.bubble.hover(inside) }
         bubble.fire = { [weak self] in self?.closeReply() }
-        button(send, "arrow.up.circle.fill", "发送，换行用 ⇧ 回车", #selector(submit), blue)
-        button(mic, "mic", "开启连续语音", #selector(toggleVoice), blue)
+        button(send, "arrow.up.circle.fill", "Send · ⇧ Return for a new line", #selector(submit), blue)
+        button(mic, "mic", "Turn On Continuous Voice", #selector(toggleVoice), blue)
         for (scroll, text) in [(box, input as NSTextView), (transcript, caption), (drawer, log)] {
             scroll.drawsBackground = false
             scroll.hasVerticalScroller = true
@@ -540,7 +540,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         strip.layer?.borderWidth = 1
         strip.addSubview(drawer)
         drawerWin.contentView = strip
-        button(peek, "chevron.down.circle", "实时查看操作与代码", #selector(toggleTrace))
+        button(peek, "chevron.down.circle", "Show Live Actions and Code", #selector(toggleTrace))
         peek.contentTintColor = ink(0.7)
         input.isAutomaticQuoteSubstitutionEnabled = false
         input.isAutomaticDashSubstitutionEnabled = false
@@ -548,7 +548,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         input.isAutomaticSpellingCorrectionEnabled = false
         input.allowsUndo = true
         input.insertionPointColor = blue
-        input.setAccessibilityLabel("输入电脑操作指令")
+        input.setAccessibilityLabel("Enter a computer command")
         input.submit = { [weak self] in self?.submit() }
         // Esc (once the input method has its turn) takes a frame down first.
         input.cancel = { [weak self] in if self?.guide.shown == true { self?.guide.clear() } else { self?.finishEditing(); self?.render() } }
@@ -577,7 +577,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
             self.useHotkey(self.presets[i].key, self.presets[i].mods, self.presets[i].label, save: true)
         }
         setup.tryPrompt = { [weak self] text in self?.tryPrompt(text) }
-        onboarding.finished = { [weak self] in self?.say("按 " + (self?.shortcut ?? "") + " 就能叫我，随时开始") }
+        onboarding.finished = { [weak self] in self?.say("Press " + (self?.shortcut ?? "") + " to call me, whenever you're ready.") }
         onboarding.office = settings
         // This instance always runs on the host's pipe (see the end of this file).
         // An upgrade over a version without the onboarding has the login item and
@@ -604,7 +604,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         }
         DistributedNotificationCenter.default().addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in self?.suspendForLock() }
         // Back from a lock that paused a task: say so once, never continue by itself.
-        let unlocked = { [weak self] (_: Notification) in if self?.lockPaused == true { self?.lockPaused = false; self?.say("刚才锁屏我就停了，活还没干完", seconds: 6) } }
+        let unlocked = { [weak self] (_: Notification) in if self?.lockPaused == true { self?.lockPaused = false; self?.say("I stopped when the screen locked. That task isn't finished yet.", seconds: 6) } }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.sessionDidBecomeActiveNotification, object: nil, queue: .main, using: unlocked)
         DistributedNotificationCenter.default().addObserver(forName: .init("com.apple.screenIsUnlocked"), object: nil, queue: .main, using: unlocked)
         dress()
@@ -733,7 +733,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
             return noErr
         }, 2, &events, Unmanaged.passUnretained(self).toOpaque(), &handler)
         guard status == noErr else { return }
-        // The user's own choice first; without one, ⌥ 空格 then ⌃⌥ 空格.
+        // The user's own choice first; without one, ⌥ Space then ⌃⌥ Space.
         let saved = UserDefaults.standard
         if let key = saved.object(forKey: "hotkey.keyCode") as? Int, let mods = saved.object(forKey: "hotkey.modifiers") as? Int,
            bind(UInt32(key), UInt32(mods), saved.string(forKey: "hotkey.label") ?? "") { return }
@@ -764,8 +764,8 @@ final class Deepfall: NSObject, NSApplicationDelegate {
                 saved.set(Int(mods), forKey: "hotkey.modifiers")
                 saved.set(label, forKey: "hotkey.label")
             } else { for k in ["hotkey.keyCode", "hotkey.modifiers", "hotkey.label"] { saved.removeObject(forKey: k) } }
-            say("好了，以后按 " + shortcut + " 叫我")
-        } else { say("这个组合被别的应用占了，还用原来的") }
+            say("Done. Press " + shortcut + " to call me from now on.")
+        } else { say("Another app is using that shortcut. Keeping your previous one.") }
     }
 
     // A short line in the bar in place of the status; 0 seconds keeps it until cleared.
@@ -787,7 +787,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         if panel.editing { finishEditing() }
         cancelVoice()
         recordFrom = NSWorkspace.shared.frontmostApplication
-        say("按下新快捷键（带 ⌘ ⌃ ⌥ 之一，Esc 取消）", seconds: 0)
+        say("Press a new shortcut (include ⌘, ⌃, or ⌥; Esc to cancel)", seconds: 0)
         panel.recording = true
         NSApp.activate()
         panel.makeKeyAndOrderFront(nil)
@@ -803,9 +803,9 @@ final class Deepfall: NSObject, NSApplicationDelegate {
                 marks += mark
             }
             let typed = (e.charactersIgnoringModifiers ?? "").uppercased()
-            let key = Int(e.keyCode) == kVK_Space ? "空格"
+            let key = Int(e.keyCode) == kVK_Space ? "Space"
                 : !typed.isEmpty && typed.unicodeScalars.allSatisfy({ $0.value > 32 && !(0xF700...0xF8FF).contains($0.value) }) ? typed
-                : "键 \(e.keyCode)"
+                : "Key \(e.keyCode)"
             self.endRecording((UInt32(e.keyCode), UInt32(mods), marks + " " + key))
             return nil
         }
@@ -820,7 +820,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         }
         recordFrom = nil
         if let picked { useHotkey(picked.key, picked.mods, picked.label, save: true) }
-        else { say("没改，还是 " + shortcut) }
+        else { say("No change. Still " + shortcut) }
     }
 
     // Hardware idle times carry no key values. Ignore the input that started
@@ -839,7 +839,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
     // Back-to-back handoffs with no dispatched input between: wait 3, 6, 12 s, then for a click.
     private var yields = 0
     private var quiet: Double { 3 * Double(1 << max(0, min(yields, 3) - 1)) }
-    var idleLabel: String { yields >= 4 ? "等你忙完点继续" : "你先忙，停手 \(Int(quiet)) 秒我接着弄" }
+    var idleLabel: String { yields >= 4 ? "Click Continue when you're free" : "Take your time—I'll pick up \(Int(quiet))s after you stop" }
 
     private func trackInput(_ id: String?) {
         let running = phase == "active"
@@ -908,7 +908,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
     private var lockPaused = false, awake: NSObjectProtocol?
     // Keep the display awake only while a task runs: synthetic input does not reset the idle timer.
     private func keepAwake(_ on: Bool) {
-        if on, awake == nil { awake = ProcessInfo.processInfo.beginActivity(options: .idleDisplaySleepDisabled, reason: "Deepfall 任务执行中") }
+        if on, awake == nil { awake = ProcessInfo.processInfo.beginActivity(options: .idleDisplaySleepDisabled, reason: "Deepfall is running a task") }
         else if !on, let awake { ProcessInfo.processInfo.endActivity(awake); self.awake = nil }
     }
     private func suspendForLock() {
@@ -946,19 +946,19 @@ final class Deepfall: NSObject, NSApplicationDelegate {
     }
     func startVoice() {
         guard !hidden, recorder == nil, voice == nil, !awaitingPermission else { return }
-        guard speech else { say("语音还没准备好，等会儿再点麦克风"); return }
+        guard speech else { say("Speech isn't ready yet. Try the microphone again in a moment."); return }
         // With no input device the engine still reports a phantom format and installTap raises an uncatchable format-mismatch exception; fall back to typing.
         guard AVCaptureDevice.default(for: .audio) != nil else {
             edit()
-            if UserDefaults.standard.object(forKey: "hint.noMic") as? Bool ?? true { say("没找到麦克风，直接打字跟我说吧", seconds: 6) }
+            if UserDefaults.standard.object(forKey: "hint.noMic") as? Bool ?? true { say("No microphone found. Just type to me instead.", seconds: 6) }
             return
         }
-        let denied = "麦克风权限没开：去 系统设置 › 隐私与安全性 › 麦克风 打开 Deepfall，或者直接打字跟我说"
+        let denied = "Microphone access is off. Go to System Settings › Privacy & Security › Microphone and turn on Deepfall, or just type to me instead."
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
         case .authorized: break
         case .notDetermined:
             awaitingPermission = true
-            say("等你点允许麦克风…", seconds: 0)
+            say("Waiting for microphone permission…", seconds: 0)
             // A background accessory app's request can sit behind the front app: come forward first.
             NSApp.activate(ignoringOtherApps: true)
             AVCaptureDevice.requestAccess(for: .audio) { ok in
@@ -975,7 +975,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         session.gate.utterance = { [weak self, weak session] audio in
             guard let self, let session, self.voice === session, !self.hidden, !self.held() else { return }
             guard self.queue.count < 2 else {
-                self.cancelVoice(); self.say("说得太快我没跟上，先关麦了，后面几句没做"); return
+                self.cancelVoice(); self.say("That was too fast for me to keep up, so I turned off the mic. Later sentences weren't processed."); return
             }
             self.queue.append(audio)
             self.transcribeNext()
@@ -983,17 +983,17 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         session.gate.failure = { [weak self, weak session] reason in
             guard let self, let session, self.voice === session else { return }
             self.cancelVoice()
-            self.say(reason == .device ? "耳机或麦克风断开了，我先关麦，接好再按一次快捷键"
-                : reason == .silent ? "麦克风没有声音，我先关麦了：看看耳机开没开，或在系统声音设置里换个默认麦克风，也可以直接打字。" : "声音断了，我先关麦，你再说一次", seconds: reason == .silent ? 8 : 5)
+            self.say(reason == .device ? "Your headphones or microphone disconnected. I turned off the mic—reconnect it and press the shortcut again."
+                : reason == .silent ? "The microphone isn't picking up sound, so I turned it off. Check that your headset is switched on, choose another default microphone in Sound settings, or just type." : "Audio dropped out. I turned off the mic—please say that again.", seconds: reason == .silent ? 8 : 5)
         }
-        // 准备中 until audio really arrives, 在听你说 while speech is heard.
+        // Preparing… until audio really arrives, Listening to you… while speech is heard.
         let changed: (Bool) -> Void = { [weak self, weak session] _ in
             guard let self, let session, self.voice === session else { return }
             self.render()
         }
         session.watch.changed = changed
         session.gate.speakingChanged = changed
-        do { try session.start() } catch { say("麦克风打不开，先打字跟我说吧"); return }
+        do { try session.start() } catch { say("Couldn't open the microphone. Type to me instead."); return }
         voice = session
         notice = ""
         hint?.invalidate()
@@ -1004,7 +1004,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         guard voice != nil, !hidden, pending == nil, !queue.isEmpty else { return }
         let audio = queue.removeFirst()
         guard let path = Voice.write(audio) else {
-            cancelVoice(); say("录音没准备好，我先关麦了"); return
+            cancelVoice(); say("Recording wasn't ready. I turned off the mic."); return
         }
         pendingBytes = audio.count
         let id = UUID().uuidString
@@ -1047,7 +1047,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
     // Until onboarding is finished, opening the app returns to it.
     func reopen() { if OnboardingFlow.done { edit() } else { onboarding.show() } }
 
-    // The look: the pet 蓝铃 by default, the capsule, or an imported skin. The built-in skin ships once, in the
+    // The look: Bluebell the pet by default, the capsule, or an imported skin. The built-in skin ships once, in the
     // plugin package; the host names its folder in `state`.
     var mascot: Mascot? { didSet { if oldValue !== mascot { oldValue?.close() } } }
     var skinsDir: String?, wasEmpty = true, warned = Set<String>(), spot: CGRect?
@@ -1057,8 +1057,8 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         set { UserDefaults.standard.set(newValue, forKey: "mascot.motion"); mascot?.refresh(); settings.changed() }
     }
     func setLook(_ to: String) { UserDefaults.standard.set(to, forKey: "appearance"); dress(); settings.changed() }
-    // The sizes chosen in settings (#618), the same values as on Windows: the pet 小 / 标准 / 大 (蓝铃 96, 128 or 168 points)
-    // and the bar 紧凑 / 标准 / 宽大; nothing chosen yet, or anything else, is 标准. Either takes effect at once.
+    // The sizes chosen in settings (#618), the same values as on Windows: the pet Small / Standard / Large (Bluebell 96, 128 or 168 points)
+    // and the bar Compact / Standard / Large; nothing chosen yet, or anything else, is Standard. Either takes effect at once.
     static let petSizes: [String: CGFloat] = ["small": 0.75, "standard": 1, "large": 1.3125]
     static let barSizes: [String: CGFloat] = ["compact": 0.88, "standard": 1, "large": 1.18]
     var petSize: String {
@@ -1120,7 +1120,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         pet.broken = { [weak self, weak pet] in
             guard let self, let pet, self.mascot === pet else { return }
             self.mascot = nil
-            if self.warned.insert(pet.dir.path).inserted { self.say("这个桌宠形象读不了，先用极简胶囊", seconds: 6) } else { self.render() }
+            if self.warned.insert(pet.dir.path).inserted { self.say("Couldn't load this desktop pet. Using the Minimal Capsule for now.", seconds: 6) } else { self.render() }
         }
         mascot = pet
         wasEmpty = false
@@ -1146,18 +1146,18 @@ final class Deepfall: NSObject, NSApplicationDelegate {
     }
     @objc func toggleLook() { setLook(look == "capsule" ? "bluebell" : "capsule") }
     func importSkin() {
-        guard !holding else { settings.skinNote = "马上就升级了，升级好再导入"; return }
+        guard !holding else { settings.skinNote = "An update is about to install. Import the skin once it's done."; return }
         let picker = NSOpenPanel()
-        (picker.canChooseDirectories, picker.canChooseFiles, picker.prompt) = (true, false, "导入")
-        picker.message = "选一个皮肤文件夹：含 skin.json、社区 pet.json，或只有一张 PNG"
+        (picker.canChooseDirectories, picker.canChooseFiles, picker.prompt) = (true, false, "Import")
+        picker.message = "Choose a skin folder: one containing skin.json, a community pet.json, or a single PNG"
         NSApp.activate()
         guard picker.runModal() == .OK, let url = picker.url else { return }
-        settings.skinNote = "正在导入…"
+        settings.skinNote = "Importing…"
         Mascot.install(url) { [weak self] result in
             guard let self else { return }
             switch result {
-            case .success(let id): self.settings.skinNote = "已导入"; self.settings.refresh(); self.setLook("skin:" + id)
-            case .failure(let e): self.settings.skinNote = "没导入：" + ((e as? Refusal)?.why ?? e.localizedDescription)
+            case .success(let id): self.settings.skinNote = "Imported"; self.settings.refresh(); self.setLook("skin:" + id)
+            case .failure(let e): self.settings.skinNote = "Import failed: " + ((e as? Refusal)?.why ?? e.localizedDescription)
             }
         }
     }
@@ -1267,7 +1267,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
             row.target = self
             return row
         }
-        _ = item((hidden ? "唤出小窗   " : "收起小窗   ") + shortcut, "toggle")
+        _ = item((hidden ? "Show Panel   " : "Hide Panel   ") + shortcut, "toggle")
         if !actions.isEmpty {
             let saved = NSMenu()
             for a in actions {
@@ -1275,23 +1275,23 @@ final class Deepfall: NSObject, NSApplicationDelegate {
                                         action: #selector(useFavorite(_:)), keyEquivalent: "")
                 (row.representedObject, row.target) = (a.id, self)
             }
-            menu.addItem(withTitle: "快捷动作", action: nil, keyEquivalent: "").submenu = saved
+            menu.addItem(withTitle: "Quick Actions", action: nil, keyEquivalent: "").submenu = saved
         }
-        item("这次只教我：圈出来，你自己点", "teach").state = teach ? .on : .off
+        item("Teach Me This Time: Point It Out, You Click", "teach").state = teach ? .on : .off
         // Also while stopping or not confirmed stopped: a stop may be asked again.
-        if working { _ = item("停止当前任务", "stop") }
-        if phase == "paused" && yieldId == nil { _ = item("继续会话", "resume") }
-        if yieldId != nil && yields >= 4 { _ = item("继续任务", "continue") }
-        if let v = newVersion { _ = item("立即升级到 \(v)", "update") }
+        if working { _ = item("Stop Current Task", "stop") }
+        if phase == "paused" && yieldId == nil { _ = item("Continue Session", "resume") }
+        if yieldId != nil && yields >= 4 { _ = item("Continue Task", "continue") }
+        if let v = newVersion { _ = item("Update to \(v) Now", "update") }
         #if DEEPFALL_SPARKLE
-        if updates?.waits == true { _ = item("先不升级", "update-cancel") }
+        if updates?.waits == true { _ = item("Not Now", "update-cancel") }
         #endif
         menu.addItem(.separator())
-        menu.addItem(withTitle: look == "capsule" ? "开启桌面宠物蓝铃" : "切换回极简胶囊", action: #selector(toggleLook), keyEquivalent: "").target = self
-        item("设置…", "settings").keyEquivalent = ","
+        menu.addItem(withTitle: look == "capsule" ? "Show Bluebell Desktop Pet" : "Switch to Minimal Capsule", action: #selector(toggleLook), keyEquivalent: "").target = self
+        item("Settings…", "settings").keyEquivalent = ","
         menu.addItem(.separator())
-        _ = item("重启后台", "restart")
-        _ = item("退出 Deepfall", "quit")
+        _ = item("Restart Background", "restart")
+        _ = item("Quit Deepfall", "quit")
         return menu
     }
 
@@ -1304,8 +1304,8 @@ final class Deepfall: NSObject, NSApplicationDelegate {
             // deleted or renamed, it stays that way. It is an ordinary line, so it costs nothing until it is tapped.
             if !saved.bool(forKey: "actions.look"), var raw = saved.array(forKey: "actions") {
                 saved.set(true, forKey: "actions.look")
-                var look = Act(text: "看看我最前面的窗口在忙什么，给我一两句实用建议，或者问我要不要顺手帮忙。", run: true)
-                look.name = "看看我在忙啥"
+                var look = Act(text: "Take a look at what the window in front of me is doing and give me one or two practical suggestions, or ask whether I'd like you to lend a hand.", run: true)
+                look.name = "What am I up to"
                 if raw.count < 12, !raw.contains(where: { Act($0).map { Quick.norm($0.name) == Quick.norm(look.name) } ?? false }) { raw.append(look.dict); saved.set(raw, forKey: "actions") }
             }
             return saved.array(forKey: "actions")
@@ -1314,8 +1314,8 @@ final class Deepfall: NSObject, NSApplicationDelegate {
     }
     var actions: [Act] { (actionsRaw ?? []).compactMap { Act($0) } }
     @discardableResult func saveAct(_ a: Act) -> String? {
-        guard var raw = actionsRaw else { return "快捷动作的数据读不了，先别改。" }
-        if let i = raw.firstIndex(where: { Act($0)?.id == a.id }) { raw[i] = a.dict } else if raw.count < 12 { raw.append(a.dict) } else { return "最多存 12 条，先删几条。" }
+        guard var raw = actionsRaw else { return "Couldn't read quick action data. Don't make changes yet." }
+        if let i = raw.firstIndex(where: { Act($0)?.id == a.id }) { raw[i] = a.dict } else if raw.count < 12 { raw.append(a.dict) } else { return "You can save up to 12 quick actions. Delete a few first." }
         actionsRaw = raw
         return nil
     }
@@ -1332,24 +1332,24 @@ final class Deepfall: NSObject, NSApplicationDelegate {
     }
     let cards = SlipWindow()
     var memo = [String](), memoUndo: [String]?, memoSaving: (id: String, draft: String?)?
-    func note(_ title: String, _ button: (String, () -> Void) = ("知道了", {}), seconds: Double = 8) {
+    func note(_ title: String, _ button: (String, () -> Void) = ("OK", {}), seconds: Double = 8) {
         let shown = Slip(title, [button])
         card = shown
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self, weak shown] in if let shown, self?.card === shown { self?.card = nil } }
     }
-    // Before the box clears or history keeps it: a stop, one action's exact name, (idle, one line) "记住…", or as before.
+    // Before the box clears or history keeps it: a stop, one action's exact name, (idle, one line) "remember…", or as before.
     func divert(_ text: String, voice: Bool = false, send: @escaping () -> Void) -> Bool {
         if Quick.stopping(text) { return false }
         let name = Quick.norm(text), hits = actions.filter { $0.run && Quick.norm($0.name) == name }
         if hits.count == 1, let a = hits.first {
-            if voice && !queue.isEmpty { card = Slip("要执行「\(a.name)」吗", [("执行", { self.run(a) }), ("取消", {})]) } else { run(a) }
+            if voice && !queue.isEmpty { card = Slip("Run “\(a.name)”?", [("Run", { self.run(a) }), ("Cancel", {})]) } else { run(a) }
             return true
         }
         let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard free, !line.contains("\n"), line.hasPrefix("记住"),
-              let item = Quick.lines(String(line.dropFirst(2)).trimmingCharacters(in: CharacterSet(charactersIn: "：:，, "))).first else { return false }
-        if Quick.secretLike(item) || memo.contains(item) { clearBox(input.string == text); say(memo.contains(item) ? "已经记过了" : "这条像密码或密钥，我不记"); return true }
-        card = Slip("记到小本子：「\(item)」", [("存进小本子", { self.clearBox(self.input.string == text); self.saveMemo(self.memo + [item], undo: self.memo) }), ("当普通任务发送", send), ("取消", {})])
+        guard free, !line.contains("\n"), line.lowercased().hasPrefix("remember "),
+              let item = Quick.lines(String(line.dropFirst(9)).trimmingCharacters(in: CharacterSet(charactersIn: "：:，, "))).first else { return false }
+        if Quick.secretLike(item) || memo.contains(item) { clearBox(input.string == text); say(memo.contains(item) ? "Already saved." : "That looks like a password or key, so I won't save it."); return true }
+        card = Slip("Save to Notebook: “\(item)”", [("Save to Notebook", { self.clearBox(self.input.string == text); self.saveMemo(self.memo + [item], undo: self.memo) }), ("Send as Regular Task", send), ("Cancel", {})])
         return true
     }
     func clearBox(_ hit: Bool) {
@@ -1359,8 +1359,8 @@ final class Deepfall: NSObject, NSApplicationDelegate {
     }
     // Busy: not sent, draft and microphone stay; an accepted update waits. History keeps the name, never the filling.
     func run(_ a: Act) {
-        if holding && !working { return say("升级后再选", seconds: 5) }
-        guard free else { return note(a.name + " · 未发送") }
+        if holding && !working { return say("Choose it again after updating.", seconds: 5) }
+        guard free else { return note(a.name + " · Not sent") }
         let slots = Quick.slots(a.text), labels = slots.filter { $0 != Quick.clip }
         if slots.isEmpty { return fire(a, a.text) }
         let form = Slip(a.name, [], labels: labels, clip: slots.contains(Quick.clip))
@@ -1376,14 +1376,14 @@ final class Deepfall: NSObject, NSApplicationDelegate {
     }
     // The plugin checks and stores; its receipt, or ten silent seconds, ends the wait.
     func saveMemo(_ items: [String], undo: [String]? = nil, draft: String? = nil) {
-        if items.contains(where: Quick.secretLike) { settings.memoNote = "这条像密码或密钥，我不记。"; return }
-        if settings.stalePlugin != nil { settings.memoNote = "后台插件还没升级好，升级后再存。"; return say(settings.memoNote) }
+        if items.contains(where: Quick.secretLike) { settings.memoNote = "That looks like a password or key, so I won't save it."; return }
+        if settings.stalePlugin != nil { settings.memoNote = "The background plugin hasn't finished upgrading. Save it after the update."; return say(settings.memoNote) }
         let wait = UUID().uuidString
-        (memoSaving, memoUndo, settings.memoNote) = ((wait, draft), undo, "正在保存…")
+        (memoSaving, memoUndo, settings.memoNote) = ((wait, draft), undo, "Saving…")
         send(items, as: "memo", id: wait)
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
             guard let self, self.memoSaving?.id == wait else { return }
-            (self.memoSaving, self.memoUndo, self.settings.memoNote) = (nil, nil, "后台没有回音，没存上，稍后再试。")
+            (self.memoSaving, self.memoUndo, self.settings.memoNote) = (nil, nil, "The background service didn't respond. Nothing was saved—try again later.")
             self.render()
         }
     }
@@ -1396,7 +1396,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         input.string = line
         input.walk = nil
         input.didChangeText()
-        if phase == "active" || yieldId != nil { say("放进输入框了，等手上这件做完再发", seconds: 5) } else { edit() }
+        if phase == "active" || yieldId != nil { say("Added to the input box. It will send after the current task finishes.", seconds: 5) } else { edit() }
     }
 
     // Regular apps the user can add to the block list; empty list means every app may be operated.
@@ -1412,8 +1412,8 @@ final class Deepfall: NSObject, NSApplicationDelegate {
     }
     @objc func pickApp() {
         let picker = NSOpenPanel()
-        picker.title = "选择要禁止 Deepfall 操作的应用"
-        picker.prompt = "加入禁止名单"
+        picker.title = "Choose Apps That Deepfall Should Not Control"
+        picker.prompt = "Add to Block List"
         picker.allowedContentTypes = [.application]
         picker.allowsMultipleSelection = true
         picker.canChooseDirectories = false
@@ -1431,7 +1431,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
     @objc func choose(_ sender: NSMenuItem) {
         guard let action = sender.representedObject as? String else { return }
         switch action {
-        case "teach": teach.toggle(); teachAt = ProcessInfo.processInfo.systemUptime; say(teach ? "只教我：我只圈出来不动手，你自己点" : "回到替你操作")
+        case "teach": teach.toggle(); teachAt = ProcessInfo.processInfo.systemUptime; say(teach ? "Teach mode: I'll only point things out, not click—you click." : "Back to operating apps for you.")
         case "settings": openSettings()
         case "toggle": if hidden { edit() } else { collapse() }
         case "stop": stopNow()
@@ -1441,7 +1441,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         #endif
         case "continue": emit("idle", id: yieldId)
         // As settings does, with the login item's account kept: the host ends its session and answers `restart`.
-        case "restart": onboarding.setup.keepAccount = true; say("正在重启后台…"); emit(action)
+        case "restart": onboarding.setup.keepAccount = true; say("Restarting the background service…"); emit(action)
         // The host sees its pipe close and exits with the panel.
         case "quit": NSApp.terminate(nil)
         default: emit(action)
@@ -1464,18 +1464,18 @@ final class Deepfall: NSObject, NSApplicationDelegate {
             } else {
                 if text.isEmpty {
                     // At least 0.8 s of speech came back empty: say so; a cough or a click stays quiet.
-                    if pendingBytes >= 25600 { say("没听清，再说一次", seconds: 3) } else { render() }
+                    if pendingBytes >= 25600 { say("I didn't catch that. Please say it again.", seconds: 3) } else { render() }
                 } else if !divert(text, voice: true, send: { self.context(); self.emit("submit", text: text) }) {
                     context()
                     emit("submit", text: text)
-                    say("已听清：" + text)
+                    say("Heard: " + text)
                 }
                 transcribeNext()
                 return
             }
         }
         // The heard line must not sit on top of the answer to it.
-        if type == "done" || (type == "reply" || type == "error") && !text.isEmpty, notice.hasPrefix("已听清") { hint?.invalidate(); notice = "" }
+        if type == "done" || (type == "reply" || type == "error") && !text.isEmpty, notice.hasPrefix("Heard: ") { hint?.invalidate(); notice = "" }
         // A session change reports stopping, paused, off and ready before the submitted line starts.
         if data["stopped"] as? Bool == true || type == "done" || (type == "reply" || type == "error") && !text.isEmpty { submitted = false }
         else if type == "status" { submitted = data["next"] as? Bool == true || (submitted && data["phase"] as? String != "active") }
@@ -1493,9 +1493,9 @@ final class Deepfall: NSObject, NSApplicationDelegate {
                 tray.length = yieldId == nil ? NSStatusItem.squareLength : NSStatusItem.variableLength
                 tray.button?.imagePosition = .imageLeading
             }
-            tray.button?.title = yieldId == nil ? "" : yields >= 4 ? " 等你忙完点继续" : " 歇会儿"
+            tray.button?.title = yieldId == nil ? "" : yields >= 4 ? " Click Continue when you're free" : " Paused"
             tray.button?.toolTip = yieldId == nil ? "Deepfall  " + shortcut : idleLabel
-            if wasYielding && phase == "ready" && !hidden { say("你停手了，我接着弄", seconds: 3) }
+            if wasYielding && phase == "ready" && !hidden { say("You've stopped—I'll carry on.", seconds: 3) }
             detail = data["detail"] as? String ?? ""
             if phase != "active" { beat = "" }
             if phase != "ready" { finished = false }
@@ -1508,7 +1508,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
             if !error && !text.isEmpty && data["cheer"] as? Bool == true { mascot?.flash("done") }
             // Beside the pet any answer is the pet speaking: it opens a collapsed bar too.
             if mascot != nil && !text.isEmpty { hidden = false }
-            if error && detail == "连接 DeepSeek Flash…" { phase = "off" }
+            if error && detail == "Connecting to DeepSeek Flash…" { phase = "off" }
             reply = text
             showReply = !reply.isEmpty
             finished = false
@@ -1518,7 +1518,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
             bubble.cancel()
             flash?.invalidate()
             error = false
-            reply = "已完成"
+            reply = "Done"
             showReply = false
             finished = true
             if let mascot { mascot.flash("done"); hidden = false }
@@ -1554,7 +1554,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
                 UserDefaults.standard.removeObject(forKey: "upgrade.to")
                 // The upgrade window waits for this report before it leaves.
                 DistributedNotificationCenter.default().postNotificationName(.init("app.deepfall.upgraded"), object: nil, userInfo: nil, deliverImmediately: true)
-                say("升级好了，现在是 Deepfall " + settings.version, seconds: 5)
+                say("Updated. You're now on Deepfall " + settings.version, seconds: 5)
             }
             return
         case "restart": settings.relaunch(); return
@@ -1579,7 +1579,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         case "quit": NSApp.terminate(nil); return
         // Only for the line just sent and only once it settled; the reply above it is its line.
         case "mark": if data["n"] as? Int == asks, phase == "ready" { guide.show(data, text: reply) }
-        case "unsent": submitted = false; note((input.history.last ?? "快捷动作") + " · 未发送"); return
+        case "unsent": submitted = false; note((input.history.last ?? "Quick Action") + " · Not sent"); return
         case "memo": memo = data["items"] as? [String] ?? []; settings.changed(); return
         case "memoSaved", "memoError":
             guard let saving = memoSaving, data["id"] as? String == saving.id else { return }
@@ -1588,8 +1588,8 @@ final class Deepfall: NSObject, NSApplicationDelegate {
                 memo = data["items"] as? [String] ?? memo
                 if let draft = saving.draft, settings.memoText == draft { settings.memoText = nil }
             }
-            settings.memoNote = type == "memoSaved" ? "已保存，下次新对话生效。" : text
-            if type == "memoSaved", let undo = memoUndo { note("记下了，下次新对话生效", ("撤销", { self.saveMemo(undo) }), seconds: 6) }
+            settings.memoNote = type == "memoSaved" ? "Saved. Takes effect with your next new conversation." : text
+            if type == "memoSaved", let undo = memoUndo { note("Saved. Takes effect with your next new conversation.", ("Undo", { self.saveMemo(undo) }), seconds: 6) }
             else if memoUndo != nil { say(text) }
             memoUndo = nil
         case "clip": clip(data["path"] as? String ?? "", image: data["as"] as? String == "image", id: data["id"] as? String); return
@@ -1597,7 +1597,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         case "schedule":
             // The first write of each kind waits on the system's prompt: say so in the bar until it is answered.
             let event = data["kind"] as? String == "event"
-            let ask = EKEventStore.authorizationStatus(for: event ? .event : .reminder) == .notDetermined ? "系统在问能不能用" + (event ? "日历" : "提醒事项") + "，你点下允许" : ""
+            let ask = EKEventStore.authorizationStatus(for: event ? .event : .reminder) == .notDetermined ? "macOS is asking for access to " + (event ? "Calendar" : "Reminders") + ". Click Allow." : ""
             if !ask.isEmpty { say(ask, seconds: 60) }
             Schedule.add(data) {
                 if !ask.isEmpty, self.notice == ask { self.hint?.invalidate(); self.notice = ""; self.render() }
@@ -1628,11 +1628,11 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         DispatchQueue.global(qos: .userInitiated).async {
             let png = image ? NSImage(contentsOf: url)?.tiffRepresentation.flatMap { NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) } : nil
             DispatchQueue.main.async {
-                if image && png == nil { return self.emit("clipError", text: "读不到这张图片。", id: id) }
+                if image && png == nil { return self.emit("clipError", text: "Couldn't read this image.", id: id) }
                 let board = NSPasteboard.general
                 let saved = (board.pasteboardItems ?? []).map { item in
                     Dictionary(item.types.compactMap { type in item.data(forType: type).map { (type, $0) } }, uniquingKeysWith: { a, _ in a }) }
-                if saved.reduce(0, { $0 + $1.values.reduce(0) { $0 + $1.count } }) > 32 << 20 { return self.emit("clipError", text: "剪贴板内容过大，未改动。", id: id) }
+                if saved.reduce(0, { $0 + $1.values.reduce(0) { $0 + $1.count } }) > 32 << 20 { return self.emit("clipError", text: "Clipboard content is too large. Nothing was changed.", id: id) }
                 let item = NSPasteboardItem()
                 if let png { item.setData(png, forType: .png) }
                 board.clearContents()
@@ -1643,7 +1643,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
                     self.clipSaved = saved
                     self.clipOwned = board.changeCount
                     self.clipRestore()
-                    return self.emit("clipError", text: "小窗未获系统授权读取该文件夹，无法通过剪贴板投送；请改用 dfDialog 通过应用打开面板插入。", id: id)
+                    return self.emit("clipError", text: "The panel doesn't have permission to read this folder and can't hand it over via the clipboard. Use dfDialog to open the app's panel and insert it instead.", id: id)
                 }
                 self.clipSaved = saved
                 self.clipOwned = board.changeCount
@@ -1693,7 +1693,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         let tracing = traceOn && !editing && (running || (showReply || finished) && !log.string.isEmpty)
         let marking = guide.shown && !running
         // The layout below is in the standard bar's points; the bar's size (#618) scales each frame as it is set (`at`),
-        // and what is measured in real points is divided back. At 标准 nothing changes.
+        // and what is measured in real points is divided back. At Standard nothing changes.
         let z = zoom
         func at(_ r: NSRect) -> NSRect { z == 1 ? r : NSRect(x: round(r.minX * z), y: round(r.minY * z), width: round(r.width * z), height: round(r.height * z)) }
         let compact: CGFloat = (editing ? (running ? 270 : 232) : (running ? (beating ? 400 : 256) : 188)) + (marking ? 64 : 0)
@@ -1753,21 +1753,21 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         glass.frame = face
         glass.layer?.cornerRadius = 17 * z
         let listening = voice != nil
-        let status = ["active": "在忙", "stopping": "正在停", "blocked": "要你看下", "paused": "歇会儿"]
-        let state = finished ? "已完成" : beating ? beat : status[phase] ?? (teach ? "只教我" : "Deepfall")
+        let status = ["active": "Working", "stopping": "Stopping", "blocked": "Needs You", "paused": "Paused"]
+        let state = finished ? "Done" : beating ? beat : status[phase] ?? (teach ? "Teach Mode" : "Deepfall")
         let clock = started.map { (date: Date) -> String in
-            let t = Int(-date.timeIntervalSinceNow), used = t < 60 ? "\(t) 秒" : String(format: "%d 分 %02d 秒", t / 60, t % 60)
-            return (steps > 0 ? "第 \(steps) 步 · 已用 " : "已用 ") + used
+            let t = Int(-date.timeIntervalSinceNow), used = t < 60 ? "\(t)s" : String(format: "%dm %02ds", t / 60, t % 60)
+            return (steps > 0 ? "Step \(steps) · Elapsed " : "Elapsed ") + used
         }
-        let prompt = pending != nil ? "识别中" : voice.map { !$0.watch.ready ? "准备中…" : $0.gate.speaking ? "在听你说…" : "正在听" } ?? (phase == "active" ? clock : nil) ?? "点击打字"
+        let prompt = pending != nil ? "Transcribing" : voice.map { !$0.watch.ready ? "Preparing…" : $0.gate.speaking ? "Listening to you…" : "Listening" } ?? (phase == "active" ? clock : nil) ?? "Click to type"
         let label = yieldId != nil ? idleLabel : notice.isEmpty ? prompt : notice
         if !finished && !running && !listening, let logo = whale.image {
             title.image = logo
         } else {
             title.image = NSImage(systemSymbolName: finished ? "checkmark.circle.fill" : "waveform", accessibilityDescription: nil)
         }
-        title.setAccessibilityLabel(state + "，" + label)
-        title.toolTip = !notice.isEmpty ? notice : detail.isEmpty ? "输入指令" : detail
+        title.setAccessibilityLabel(state + ", " + label)
+        title.toolTip = !notice.isEmpty ? notice : detail.isEmpty ? "Enter a command" : detail
         let y = height - 31
         let micX = width - (running ? 81 : 36)
         // After a task the arrow stays while there is a log to open again.
@@ -1788,7 +1788,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         title.frame = at(NSRect(x: 14, y: y, width: right - 15, height: 28))
         title.isHidden = editing
         // The bar's title is hidden while typing, so a notice shows in the empty box instead.
-        input.placeholder = editing ? notice.isEmpty && teach ? "只教我：想学哪一步？我圈出来你自己点" : notice : ""
+        input.placeholder = editing ? notice.isEmpty && teach ? "Teach mode: which step would you like to learn? I'll point it out and you click." : notice : ""
         closeButton.frame = at(NSRect(x: 1, y: height - 16, width: 22, height: 22))
         stop.isHidden = !running
         stop.frame = at(NSRect(x: width - 49, y: y + 2, width: 42, height: 24))
@@ -1797,7 +1797,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         whale.frame = at(mark)
         box.isHidden = !editing
         send.isHidden = !editing
-        let micLabel = listening || awaitingPermission ? "关闭麦克风" : "开启连续语音"
+        let micLabel = listening || awaitingPermission ? "Turn Off Microphone" : "Turn On Continuous Voice"
         mic.image = NSImage(systemSymbolName: listening ? "mic.fill" : "mic", accessibilityDescription: micLabel)
         mic.setAccessibilityLabel(micLabel)
         mic.toolTip = micLabel
@@ -1805,7 +1805,7 @@ final class Deepfall: NSObject, NSApplicationDelegate {
         mic.frame = at(NSRect(x: micX, y: y, width: 28, height: 28))
         peek.isHidden = !peeking
         peek.frame = at(NSRect(x: micX - 24, y: y + 3, width: 22, height: 22))
-        peek.image = NSImage(systemSymbolName: tracing ? "chevron.up.circle" : "chevron.down.circle", accessibilityDescription: "实时查看操作与代码")
+        peek.image = NSImage(systemSymbolName: tracing ? "chevron.up.circle" : "chevron.down.circle", accessibilityDescription: "Show Live Actions and Code")
         drawer.isHidden = !tracing
         if editing {
             let left: CGFloat = whale.image == nil ? 12 : mark.maxX - 4
@@ -1959,7 +1959,7 @@ func scan(_ path: String) -> String? {
     texts = texts.indices.filter { !used.contains($0) }.map { texts[$0] }
     var notes: [String] = []
     if blocks.count > 60 {
-        notes.append("画面色块过多（\(blocks.count) 个），只列文字。")
+        notes.append("Too many visual blocks (\(blocks.count)); listing text only.")
         blocks = []
     }
     // Similar colour and size form a group of like targets. The most distinct
@@ -2044,11 +2044,11 @@ func scan(_ path: String) -> String? {
     }
     func colour(_ c: [Int]) -> String {
         let hi = c.max()!, lo = c.min()!
-        if hi - lo < 40 { return hi > 200 ? "白" : hi < 60 ? "黑" : "灰" }
+        if hi - lo < 40 { return hi > 200 ? "white" : hi < 60 ? "black" : "gray" }
         let d = Double(hi - lo), r = Double(c[0]), g = Double(c[1]), b = Double(c[2])
         var hue = hi == c[0] ? (g - b) / d : hi == c[1] ? 2 + (b - r) / d : 4 + (r - g) / d
         hue = (hue * 60 + 360).truncatingRemainder(dividingBy: 360)
-        return [(15, "红"), (45, "橙"), (70, "黄"), (170, "绿"), (200, "青"), (260, "蓝"), (320, "紫"), (360, "红")].first { hue < Double($0.0) }!.1
+        return [(15, "red"), (45, "orange"), (70, "yellow"), (170, "green"), (200, "cyan"), (260, "blue"), (320, "purple"), (360, "red")].first { hue < Double($0.0) }!.1
     }
     func clip(_ s: String) -> String { s.count > 40 ? String(s.prefix(39)) + "…" : s }
     func at(_ i: Int) -> String { "(\(blocks[i].x),\(blocks[i].y))" }
@@ -2060,10 +2060,10 @@ func scan(_ path: String) -> String? {
         let tag = g.count > 1 ? String(UnicodeScalar(UInt8(65 + n % 26))) : ""
         let read = g.filter { !blocks[$0].text.isEmpty && (named(g) * 2 >= g.count || !blank.contains($0)) }
         let rest = g.filter { !read.contains($0) }
-        lines += read.map { "色块\(tag)「\(clip(blocks[$0].text))」 \(at($0))" }
+        lines += read.map { "Block\(tag) “\(clip(blocks[$0].text))” \(at($0))" }
         if let f = rest.first {
-            lines.append("色块\(tag)（未识出字，\(colour(blocks[f].color)) 约\(blocks[f].w)×\(blocks[f].h)）"
-                         + (rest.count > 1 ? "共 \(rest.count) 个：" : "") + rest.map(at).joined(separator: " "))
+            lines.append("Block\(tag) (unreadable text, \(colour(blocks[f].color)), approx. \(blocks[f].w)×\(blocks[f].h))"
+                         + (rest.count > 1 ? " \(rest.count) total: " : "") + rest.map(at).joined(separator: " "))
         }
     }
     var room = 2400 - lines.reduce(0) { $0 + $1.count + 5 }, picked: [Target] = [], rest = 0
@@ -2071,8 +2071,8 @@ func scan(_ path: String) -> String? {
         let n = clip(t.text).count + 22
         if lines.count + picked.count < 38, n <= room { picked.append(t); room -= n } else { rest += 1 }
     }
-    lines += picked.sorted { ($0.y0 / 8, $0.x) < ($1.y0 / 8, $1.x) }.map { "文字「\(clip($0.text))」 (\($0.x),\($0.y))" }
-    if rest > 0 { notes.append("另有 \(rest) 条文字未列出。") }
+    lines += picked.sorted { ($0.y0 / 8, $0.x) < ($1.y0 / 8, $1.x) }.map { "Text “\(clip($0.text))” (\($0.x),\($0.y))" }
+    if rest > 0 { notes.append("\(rest) more text lines not listed.") }
     let out = lines.enumerated().map { "\($0.offset + 1). \($0.element)" } + notes
     return out.joined(separator: "\n")
 }
@@ -2095,10 +2095,10 @@ if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "wav" {
 // system asks once per kind on Deepfall's behalf. A refusal is reported, never asked again.
 enum Schedule {
     static func add(_ d: [String: Any], reply: @escaping ([String: Any]) -> Void) {
-        let event = d["kind"] as? String == "event", what = event ? "日历" : "提醒事项"
+        let event = d["kind"] as? String == "event", what = event ? "Calendar" : "Reminders"
         let done = { (out: [String: Any]) in DispatchQueue.main.async { reply(out) } }
         if [.denied, .restricted].contains(EKEventStore.authorizationStatus(for: event ? .event : .reminder)) {
-            return done(["ok": false, "denied": true, "reason": "系统设置里未允许 Deepfall 访问\(what)，未写入。"])
+            return done(["ok": false, "denied": true, "reason": "Deepfall isn't allowed to access \(what) in System Settings. Nothing was saved."])
         }
         // Only a granted store writes. The first request just reports the answer: the host
         // asks again to write only while the task still waits, never after a stop or timeout.
@@ -2108,7 +2108,7 @@ enum Schedule {
         }
         let store = EKEventStore()
         let granted = { (ok: Bool, _: Error?) in
-            done(ok ? ["ok": false, "granted": true] : ["ok": false, "denied": true, "reason": "用户未允许 Deepfall 访问\(what)，未写入。"])
+            done(ok ? ["ok": false, "granted": true] : ["ok": false, "denied": true, "reason": "You didn't allow Deepfall to access \(what). Nothing was saved."])
         }
         if event { store.requestFullAccessToEvents(completion: granted) } else { store.requestFullAccessToReminders(completion: granted) }
     }
@@ -2129,7 +2129,7 @@ enum Schedule {
     }
     static func save(_ d: [String: Any], event: Bool, store: EKEventStore) throws -> [String: Any] {
         let title = d["title"] as? String ?? "", list = d["list"] as? String
-        guard !title.isEmpty else { return ["ok": false, "reason": "缺少标题。"] }
+        guard !title.isEmpty else { return ["ok": false, "reason": "Title is missing."] }
         let iso = ISO8601DateFormatter()
         iso.timeZone = .current
         // The default only when none is named; a named list or calendar must match exactly one.
@@ -2137,16 +2137,16 @@ enum Schedule {
             guard let list, !list.isEmpty else { return (fallback, nil) }
             let hits = all.filter { $0.title == list }
             if hits.count == 1 { return (hits[0], nil) }
-            return (nil, "\(hits.isEmpty ? "没有" : "有多个")名为「\(list)」的\(event ? "日历" : "提醒事项列表")，未写入。可选：" + Set(all.map(\.title)).sorted().joined(separator: "、"))
+            return (nil, "\(hits.isEmpty ? "No" : "Multiple") \(event ? "calendar" : "reminder list")\(hits.isEmpty ? "" : "s") named “\(list)” \(hits.isEmpty ? "was" : "were") found. Nothing was saved. Available: " + Set(all.map(\.title)).sorted().joined(separator: ", "))
         }
         if !event {
-            guard let due = date(d["dueISO"] as? String) else { return ["ok": false, "reason": "到期时间格式无法识别。"] }
+            guard let due = date(d["dueISO"] as? String) else { return ["ok": false, "reason": "Couldn't understand the due date format."] }
             let r = EKReminder(eventStore: store)
             r.title = title
             r.notes = d["notes"] as? String
             let (found, miss) = pick(store.calendars(for: .reminder), store.defaultCalendarForNewReminders())
             if let miss { return ["ok": false, "reason": miss] }
-            guard let calendar = found else { return ["ok": false, "reason": "没有可用的提醒事项列表。"] }
+            guard let calendar = found else { return ["ok": false, "reason": "No reminder list is available."] }
             r.calendar = calendar
             if let (at, day) = due {
                 // Gregorian in the local time zone; a timed one carries its zone and seconds like its alarm.
@@ -2161,7 +2161,7 @@ enum Schedule {
             return ["ok": true, "id": r.calendarItemIdentifier, "title": title, "list": calendar.title, "due": due.map { iso.string(from: $0.0) } ?? NSNull()]
         }
         guard let start = date(d["startISO"] as? String), let (from, day) = start, let end = date(d["endISO"] as? String) else {
-            return ["ok": false, "reason": "开始或结束时间缺失或格式无法识别。"]
+            return ["ok": false, "reason": "The start or end time is missing or has an unrecognized format."]
         }
         let e = EKEvent(eventStore: store)
         e.title = title
@@ -2172,7 +2172,7 @@ enum Schedule {
         e.endDate = end?.0 ?? (day ? from : from.addingTimeInterval(3600))
         let (found, miss) = pick(store.calendars(for: .event), store.defaultCalendarForNewEvents)
         if let miss { return ["ok": false, "reason": miss] }
-        guard let calendar = found else { return ["ok": false, "reason": "没有可写入的日历。"] }
+        guard let calendar = found else { return ["ok": false, "reason": "No writable calendar is available."] }
         e.calendar = calendar
         try store.save(e, span: .thisEvent, commit: true)
         return ["ok": true, "id": e.eventIdentifier ?? "", "title": title, "calendar": calendar.title,
@@ -2184,8 +2184,8 @@ enum Schedule {
 // Application Support (the desktop survives a cleaned temp folder); read back. No permission.
 func wallpaper(_ path: String, _ done: @escaping ([String: Any]) -> Void) {
     let source = URL(fileURLWithPath: path), files = FileManager.default
-    guard path.hasPrefix("/"), NSImage(contentsOf: source)?.isValid == true else { return done(["ok": false, "reason": "不是可读取的图片。"]) }
-    guard let screen = NSScreen.main ?? NSScreen.screens.first else { return done(["ok": false, "reason": "没有找到屏幕。"]) }
+    guard path.hasPrefix("/"), NSImage(contentsOf: source)?.isValid == true else { return done(["ok": false, "reason": "Not a readable image."]) }
+    guard let screen = NSScreen.main ?? NSScreen.screens.first else { return done(["ok": false, "reason": "No screen found."]) }
     let dir = files.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Deepfall/wallpapers")
     // A new name each time: the system keeps showing a cached picture for a reused path.
     let copy = dir.appendingPathComponent("current-\(Int(Date().timeIntervalSince1970 * 1000)).\(source.pathExtension.isEmpty ? "png" : source.pathExtension)")
@@ -2207,7 +2207,7 @@ func wallpaper(_ path: String, _ done: @escaping ([String: Any]) -> Void) {
             }
         }
         var result: [String: Any] = ["ok": ok, "screen": screen.localizedName, "path": now?.path ?? ""]
-        if !ok { result["reason"] = "已提交更换，但 3 秒内系统读回的仍是原壁纸，未确认生效。" }
+        if !ok { result["reason"] = "Change submitted, but the system still reported the original wallpaper after 3 seconds. The change couldn't be confirmed." }
         done(result)
     }
     check(20)

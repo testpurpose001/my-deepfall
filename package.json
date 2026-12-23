@@ -1,7 +1,7 @@
 {
   "name": "dsh-flash-control",
   "version": "0.22.0",
-  "description": "Deepfall · Mac 顶部悬浮窗，使用 DeepSeek Flash 操作电脑、随时改口和接管",
+  "description": "Deepfall · Floating panel at the top of the Mac screen; uses DeepSeek Flash to operate your computer, take changes of mind at any time, and take over.",
   "type": "module",
   "private": true,
   "license": "MIT",

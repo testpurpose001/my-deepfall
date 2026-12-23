@@ -17,7 +17,7 @@ for (const [name, version, sha, at] of [
     if (ok()) break
     try { const r = await fetch(s + at + whl.split('/').pop(), { signal: AbortSignal.timeout(60_000) }); if (r.ok) mkdirSync(cache, { recursive: true }), writeFileSync(whl, Buffer.from(await r.arrayBuffer())) } catch {}
   }
-  if (!ok()) throw Error(`${name} ${version} 没下载下来或摘要不符，官方源和国内镜像都没成功。`)
+  if (!ok()) throw Error(`${name} ${version} could not be downloaded or its checksum did not match; both the official source and the public mirrors failed.`)
   for (const d of [`src/${name}`, `src/${name}-${version}.dist-info`]) rmSync(d, { recursive: true, force: true })
   execFileSync(process.platform === 'win32' ? `${process.env.SystemRoot}\\System32\\tar.exe` : 'tar', ['-xf', whl, '-C', 'src'])
 }

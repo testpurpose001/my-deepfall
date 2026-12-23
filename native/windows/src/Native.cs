@@ -121,7 +121,7 @@ namespace Deepfall
                 // FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_NOCHANGEDIR
                 dialog.SetOptions(options | 0x20 | 0x40 | 0x8);
                 dialog.SetTitle(title);
-                dialog.SetOkButtonLabel("导入");
+                dialog.SetOkButtonLabel("Import");
                 if (dialog.Show(owner) != 0) return null;
                 dialog.GetResult(out var item);
                 // SIGDN_FILESYSPATH

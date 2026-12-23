@@ -104,7 +104,7 @@ type Control = {
   said?: string
   helpers?: boolean
   memoSent?: boolean
-  // Set for a teaching session (受理时锁定), which only looks.
+  // Set for a teaching session (locked on acceptance), which only looks.
   teach?: Teach
 }
 
@@ -113,9 +113,9 @@ const keyboard = new Set<CuaOperation['method']>(['pressKey', 'sendKeyEvent', 't
 // They are not a user instruction and have no "remove from queue" button.
 const queued = (agent: Agent) => agent.inbox.nextTurn.length > 0 ||
   agent.inbox.nextStep.some(message => message.source.kind === 'user')
-const pending = '还有条旧指令在排队，先把它移出队列再继续。'
+const pending = 'There is still an old instruction queued; remove it from the queue before continuing.'
 // A one-tap action is only ever a new task, never a redirect or continuation.
-export const unsent = '手上还有事，这个快捷动作没发出去。'
+export const unsent = 'Something is still in progress, so this shortcut action was not sent.'
 const flash = (model?: { provider: string, model: string }) =>
   model?.model === 'deepseek-flash' && ['deepseek-account', 'deepseek-official'].includes(model.provider)
 const digest = (...parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex')
@@ -132,45 +132,45 @@ const shell = win ? 'pwsh' : 'bash'
 // A bash call without its own timeoutMs ends here instead of DSH's 120 s
 // default: one stuck command must not consume the whole task.
 const bashLimit = 15000
-const bashTimeout = `命令 ${bashLimit / 1000} 秒未结束，已终止。确需更久请显式传 timeoutMs。`
+const bashTimeout = `The command did not finish within ${bashLimit / 1000} seconds and was terminated. Pass timeoutMs explicitly if it really needs longer.`
 // A file read has no limit of its own and one held an open for 285 s: same limit, except on a folder the user may still be asked about.
-const readTimeout = `读文件 ${bashLimit / 1000} 秒没有返回，已放弃这次读取。不要原样重试，换个办法。`
+const readTimeout = `Reading the file did not return within ${bashLimit / 1000} seconds; this read was abandoned. Do not retry it as-is; try another approach.`
 // Screenshots a task may hold unread before the oldest all but four are dropped at once (see offload).
 export const offloadCount = (live: number, all: boolean) => all ? live : live >= 64 ? live - 4 : 0
 // Scripting another app raises the system automation prompt nobody can answer.
 const scripting = win ? winScripting : /\bosascript\b|tell\s+application/iu
-const scriptingRefusal = '禁止用 osascript 驱动应用，会触发系统自动化弹窗卡住；操作应用请用 cua_run_code，处理文件请用文件工具或直接命令。'
+const scriptingRefusal = 'Do not drive apps with osascript: it triggers a system automation prompt and can hang. Use cua_run_code to operate apps, and file tools or direct commands to handle files.'
 // Launching from the shell (open -a/-b, open X.app, a bundle's binary) skips the app-access gate.
 const launching = win ? winLaunching : /\bopen\s+(?:-\S+\s+)*-[a-z]*[ab]\b|\bopen\b[^;&|\n]*\.app(?:["'\s/]|$)|(?:^|[;&|(\n])\s*(?:exec\s+|nohup\s+)?["']?\/[^;&|\n]*?\.app\/Contents\/MacOS\//u
-const launchRefusal = '不要用命令行启动应用。打开应用或用应用打开文件，在 cua_run_code 里一步完成：var [dfApp, dfWin] = await dfOpen("应用名", "/文件绝对路径")，不打开文件就省掉第二个参数。'
+const launchRefusal = 'Do not launch apps from the command line. To open an app or open a file with an app, do it in one step inside cua_run_code: var [dfApp, dfWin] = await dfOpen("AppName", "/absolute/path/to/file"); omit the second argument when not opening a file.'
 // Ending a desktop app by name, or by the pid of an app seen here, loses its unsaved documents; so does its Activity Monitor.
 const killing = win ? winKilling : /(?:^|[;&|(\n`]|\b(?:sudo|xargs|exec)\s+)\s*(?:\/(?:usr\/)?bin\/)?(killall|pkill|kill)\b(?!\s+-[0l]\b)([^;&|\n]*)/u
-const killRefusal = '不能用活动监视器、强制退出或命令行结束应用，用户没保存的内容会丢。应用卡死或没响应就停手，跟用户说清楚、由用户决定；查看进程用 ps。'
+const killRefusal = 'Do not quit apps from Activity Monitor, Force Quit, or the command line; unsaved user content would be lost. If an app is frozen or unresponsive, stop, explain the situation clearly to the user, and let the user decide. Use ps to inspect processes.'
 // A top menu-bar item opened by invoke keeps its menu tracking: later keys run as menu shortcuts past an open sheet and can deadlock the app.
 // A made-up helper name (#504: one program error in seven) gets the real list, on that error only.
-export const helperHint = (text: string) => /\b(?:df\w*|cua_run_code) is not defined\b/.test(text) ? '可用助手只有 dfFind、dfReadPage、dfMenu、dfDialog、dfPasteFile、dfOpen 和 cua 对象；dfApp、dfWin 只在开场预读或 var [dfApp, dfWin] = await dfOpen(...) 之后才有。' : undefined
+export const helperHint = (text: string) => /\b(?:df\w*|cua_run_code) is not defined\b/.test(text) ? 'The only available helpers are dfFind, dfReadPage, dfMenu, dfDialog, dfPasteFile, dfOpen, and the cua object; dfApp and dfWin exist only during the opening read or after var [dfApp, dfWin] = await dfOpen(...).' : undefined
 // A program that timed out before touching any window was doing a file or command job (#610): point it at those tools.
-const idleTimeout = '这段程序没有操作任何窗口就超时了。程序里只做窗口操作；读文件请用 read，跑命令请用命令行工具，不要原样重试。'
-const menuRefusal = '不要直接点开菜单栏的顶层菜单，展开的菜单会接走之后的按键并可能卡死应用。菜单命令用 await dfMenu(dfApp, "文件 > 存储") 一步触发，想看菜单内容就只传顶层菜单名给 dfMenu。'
+const idleTimeout = 'This program timed out without operating on any window. Programs should only perform window operations; use read to read files and the command-line tool to run commands. Do not retry it as-is.'
+const menuRefusal = 'Do not open top-level menu-bar menus directly: an open menu intercepts subsequent key presses and can deadlock the app. Trigger menu commands in one step with await dfMenu(dfApp, "File > Save"); to inspect menu contents, pass only the top-level menu name to dfMenu.'
 // Reading these folders makes macOS ask whether node may access them. Never
 // probe them; time a real call, tell the user, and remember only the system's own refusal.
 const home = homedir()
 const guarded = ['Desktop', 'Documents', 'Downloads', 'Library/Mobile Documents']
 const foldersOf = (args: unknown) => { const text = JSON.stringify(args ?? null); return guarded.filter(d => [home, '~', '$HOME'].some(h => text.includes(`${h}/${d}`))) }
-const asking = '若看到系统询问是否允许访问文件夹，请选择；不允许时我会改在界面里完成。'
-const folderDenied = '用户未允许访问该目录，不要重试或换命令绕过，请改在应用界面里完成。'
-const unfocused = '键盘焦点在另一个窗口，请重新核对目标。'
+const asking = 'If the system asks for permission to access a folder, please respond; if you decline, I will complete the task in the app UI instead.'
+const folderDenied = 'The user did not allow access to this folder. Do not retry or work around it with another command; complete the task in the app UI instead.'
+const unfocused = 'Keyboard focus is in another window; re-check the target.'
 // An open menu or drop-down list may get these; a shortcut would go to the window behind it.
 const plainKey = (op: { method: string, params: object }) => op.method === 'typeText' || op.method === 'pressKey' && !(op.params as { modifiers?: unknown[] }).modifiers?.length
-const dropHint = '起点或终点不在来源窗口里。要拖进别的窗口或别的软件：await 来源窗口.drag(起点, 终点, { into: 目标窗口 })，起点按来源窗口截图、终点按目标窗口截图写像素，前后台和窗口位置会自动处理。'
+const dropHint = 'The start or end point is outside the source window. To drag into another window or application: await sourceWindow.drag(start, end, { into: targetWindow }); give the start point in source-window screenshot pixels and the end point in target-window screenshot pixels; foreground/background and window position are handled automatically.'
 // dfPasteFile's nested paste: deepfall-clip:<file|image>:<absolute path>.
 const clipPrefix = /^deepfall-clip:(file|image):(\/.*)$/s
 const clipRefusal = (path: string) => {
   if (path.split('/').some(part => part.startsWith('.')) || path.startsWith(`${home}/Library/`) || !/^\/(?:Users|tmp|private\/tmp|Volumes)\//.test(path))
-    return '这个位置的文件不能放进剪贴板。'
+    return 'Files at this location cannot be put on the clipboard.'
   if (guarded.some(d => path.startsWith(`${home}/${d}/`))) return
-  try { const st = statSync(path); if (!st.isFile() || st.size > 32 << 20) return '只能投送 32 MB 以内的普通文件。' }
-  catch { return '文件不存在或无法读取。' }
+  try { const st = statSync(path); if (!st.isFile() || st.size > 32 << 20) return 'Only regular files up to 32 MB can be delivered.' }
+  catch { return 'The file does not exist or cannot be read.' }
 }
 // A reasonable diff goes as is, a whole tree in its place is summarized; otherwise,
 // or after an error, a bounded summary of the same window from dfFind. Never more than the limit.
@@ -179,20 +179,20 @@ const refreshLimit = 3500
 const settleLimit = 600
 const scanLimit = 800
 // Replaces DSH's generic checkpoint request in this session's summaries only.
-const brief = '请为接手的模型写一份桌面任务交接摘要，只输出摘要文字，不调用工具：用户原始目标（保留原话）、当前操作的应用与窗口、已完成项、待完成项、用户禁止或拒绝的事项、涉及的文件路径；已有摘要时合并其中仍成立的内容。丢弃过期的界面坐标、控件编号和已翻过页面的截图细节。'
+const brief = 'Write a desktop-task handoff summary for the model taking over. Output only the summary text and do not call tools: the original user goal (keep the exact wording), the app and window currently being operated, completed items, remaining items, anything the user prohibited or declined, and the involved file paths. If a summary already exists, merge in the parts that still hold. Drop stale UI coordinates, control IDs, and screenshot details of pages already turned past.'
 // The local date, weekday, 24-hour time and zone, appended after a new task,
 // a redirect or a resume as a notice: the user's words and the system prompt stay as they are.
 const clock = (at: number) => {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const p = Object.fromEntries(new Intl.DateTimeFormat('zh-CN', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
     weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'longOffset' }).formatToParts(at).map(x => [x.type, x.value]))
   const day = `${p.year}-${p.month}-${p.day}`
-  return { day, text: `${day} ${p.weekday} ${p.hour}:${p.minute}，${zone}，${(p.timeZoneName ?? 'GMT').replace('GMT', 'UTC')}` }
+  return { day, text: `${day} ${p.weekday} ${p.hour}:${p.minute}, ${zone}, ${(p.timeZoneName ?? 'GMT').replace('GMT', 'UTC')}` }
 }
-const shotNote = '自绘区域最新整窗截图，请直接用本图像素坐标，不要换算：'
-const shotMissing = '\n这是自绘区域，控件树不反映画面变化，请截图核对。'
-const stuck = '点了好几下画面都没反应，我先停手了。你看下窗口，换个说法或告诉我点哪儿。'
-const scanHeader = (w: number, h: number) => `本图 ${w}×${h} 像素坐标，原样传给 win.click([x,y])，不要按窗口尺寸换算（优先控件编号，已知操作合批，末尾只核对一次）：`
+const shotNote = 'Latest full-window screenshot of the custom-drawn area. Use the pixel coordinates of this image directly; do not convert them:'
+const shotMissing = '\nThis is a custom-drawn area; the control tree does not reflect visual changes. Take a screenshot to verify.'
+const stuck = 'Several clicks produced no visible response, so I stopped. Check the window, try rephrasing, or tell me where to click.'
+const scanHeader = (w: number, h: number) => `This image is ${w}×${h} in pixel coordinates; pass them as-is to win.click([x,y]). Do not scale them to the window size (prefer control IDs, batch known operations, and verify only once at the end):`
 // Host install paths (DSH packages, its work tree, file URLs) become [host];
 // stack lines left pointing only at host or Node internals are dropped. A
 // user's own document path carries none of these markers and stays intact.
@@ -200,11 +200,11 @@ const hostPath = /file:\/\/[^\s()'"`]+|\/[^\s()'"`]*?(?:node_modules|\bdsh(?:-[a
 const hostFrame = /^\s*at\s.*(?:\[host\]|node:internal)[^\n]*\n?/gm
 // A plain operation whose result is in the window answers with exactly this
 // word; the panel then shows no bubble. Any other text is shown in full.
-const receipt = '已完成'
+const receipt = 'Done'
 const bare = (text: string) => text.replace(/[\s\p{P}]/gu, '')
 export const silent = (text: string) => bare(text) === receipt
 export const maybeSilent = (text: string) => receipt.startsWith(bare(text))
-const unconfirmed = '最后一步我没确认上，你瞄一眼窗口。'
+const unconfirmed = 'I could not confirm the last step; take a quick look at the window.'
 const scrubHost = (text: string) => text.replace(hostPath, '[host]').replace(hostFrame, '')
 // The panel's live drawer: a one-line heartbeat and the code or steps behind it, never a model call.
 // actionKind and targetBounds (#586) are for the pet: what kind of step this is, and the screen rectangle
@@ -252,16 +252,16 @@ export const argText = () => {
     return text
   }
 }
-const beats: Record<string, string> = { click: '正在点击…', drag: '正在拖动…', invoke: '正在点击…', performAction: '正在点击…',
-  typeText: '正在输入文字…', setValue: '正在输入文字…', paste: '正在粘贴…', pressKey: '正在按键…', sendKeyEvent: '正在按键…',
-  scroll: '正在滚动…', screenshot: '正在看屏幕…', getState: '正在读窗口…', activate: '正在切换应用…', show: '正在打开应用…',
-  launchApp: '正在打开应用…', bash: '正在执行命令…', pwsh: '正在执行命令…', read: '正在读文件…', web_search: '正在搜索…', web_fetch: '正在打开网页…' }
+const beats: Record<string, string> = { click: 'Clicking…', drag: 'Dragging…', invoke: 'Clicking…', performAction: 'Clicking…',
+  typeText: 'Typing…', setValue: 'Typing…', paste: 'Pasting…', pressKey: 'Pressing key…', sendKeyEvent: 'Pressing key…',
+  scroll: 'Scrolling…', screenshot: 'Looking at the screen…', getState: 'Reading window…', activate: 'Switching apps…', show: 'Opening app…',
+  launchApp: 'Opening app…', bash: 'Running command…', pwsh: 'Running command…', read: 'Reading file…', web_search: 'Searching…', web_fetch: 'Opening webpage…' }
 // The same steps by kind (#586): keys, pointer, code and commands, looking, the web, files. Opening or switching apps has none.
 export const acts: Record<string, ActionKind> = { click: 'point', drag: 'point', invoke: 'point', performAction: 'point', scroll: 'point',
   typeText: 'type', setValue: 'type', paste: 'type', pressKey: 'type', sendKeyEvent: 'type', screenshot: 'draw', getState: 'draw', read_image: 'draw',
   bash: 'code', pwsh: 'code', document_render: 'code', document_convert: 'code', document_recalculate: 'code', web_search: 'web', web_fetch: 'web', read: 'carry' }
-export const programBeat = (code: string): [string, ActionKind?] => /\bdfOpen\(/.test(code) ? ['正在打开应用…'] : /\bdfDialog\(/.test(code) ? ['正在填文件面板…', 'carry'] :
-  /\bdfMenu\(/.test(code) ? ['正在点菜单…', 'point'] : /\bdfPasteFile\(/.test(code) ? ['正在粘贴文件…', 'carry'] : ['正在执行操作代码…', 'code']
+export const programBeat = (code: string): [string, ActionKind?] => /\bdfOpen\(/.test(code) ? ['Opening app…'] : /\bdfDialog\(/.test(code) ? ['Filling file panel…', 'carry'] :
+  /\bdfMenu\(/.test(code) ? ['Clicking menu…', 'point'] : /\bdfPasteFile\(/.test(code) ? ['Pasting file…', 'carry'] : ['Running action code…', 'code']
 // A heartbeat's fields for the pet: the step's kind, and the rectangle of the window last addressed while it is known.
 const pet = (s: Control, actionKind?: ActionKind): Pick<Trace, 'actionKind' | 'targetBounds'> => {
   const targetBounds = s.aim ? s.bounds?.get(s.aim) : undefined
@@ -273,7 +273,7 @@ const macPick = String.raw`
   const key = selector.toLowerCase()
   const alive = (await cua.listApps()).filter(a => a.isRunning && a.pid &&
     [a.id, a.identity, String(a.pid), a.displayName].some(v => v && v.toLowerCase() === key))
-  if (!alive.length) return inspect("目标应用已退出运行，不再读取它的窗口。")
+  if (!alive.length) return inspect("The target app has quit; its windows will not be read again.")
   if (alive.length !== 1) return
   const app = await cua.getApp(String(alive[0].pid))
   if (app.appHandle !== appHandle) return
@@ -294,7 +294,7 @@ await (async ({ selector, appHandle, windowId, limit, failed, pixel, note, liste
   const swap = async all => {
     if (!windowId || all.some(w => w.windowId === windowId)) return
     target = await rest(all); windowId = undefined; moves = bare ? moves : 0
-    return closed = "刚才的窗口已关闭，以下是这个软件现在的窗口："
+    return closed = "The previous window has closed; here are the current windows of this app:"
   }
   // A long menu's own window, or one about to close, has an empty tree: the app's is read, then that window once more, since
   // the next key asks which window was read last.
@@ -311,15 +311,15 @@ await (async ({ selector, appHandle, windowId, limit, failed, pixel, note, liste
     if (!quiet) { moves++; diff = d }
     return i > 0 && quiet && !(bare && !moves && !closed)
   }, cap).finally(back)
-  if (added) try { return inspect("新窗口 " + added.windowId + "「" + added.title.slice(0, 60) + "」：\n" + await dfFind(await app.getWindow(added.windowId), [], limit)) } catch {}
+  if (added) try { return inspect("New window " + added.windowId + " (" + added.title.slice(0, 60) + "):\n" + await dfFind(await app.getWindow(added.windowId), [], limit)) } catch {}
   if (!failed) {
     if (pixel && windowId && (pixel > 1 || !moves)) try { const shot = await (bare && !closed ? await app.getWindow(windowId) : target).getScreenshot(); inspect(note); return say(shot) } catch {}
-    if (!moves && !closed) return inspect(read ? "程序读取之后画面没有再变化。" : "画面未变化：动作后控件树与动作前相同。")
+    if (!moves && !closed) return inspect(read ? "The screen has not changed since the program read it." : "No visual change: the control tree after the action is the same as before it.")
     if (moves === 1 && settled && diff.length <= limit && !/^Accessibility tree truncated/m.test(diff)) return say(diff)
     // No baseline to compare (first read, new frame, cut or unreadable): the host sent the whole current tree; summarize it, no second read.
     if (moves === 1 && settled && !/^The following is a diff/.test(diff)) return say(dfBrief(diff, [], limit))
   }
-  say((settled || failed${win ? ' || /^No UIA notifications received/.test(diff)' : ''} ? "" : "画面在 " + cap + " 毫秒内一直在变，以下是最新状态：\n") + await dfFind(target, [], limit).finally(back))
+  say((settled || failed${win ? ' || /^No UIA notifications received/.test(diff)' : ''} ? "" : "The screen kept changing for " + cap + " ms; here is the latest state:\n") + await dfFind(target, [], limit).finally(back))
 })(${JSON.stringify({ selector, appHandle, windowId, limit: refreshLimit, failed, pixel, note: shotNote, listed, read, cap: settleLimit })})
 `
 }
@@ -346,7 +346,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
 
   function status(agent: Agent): Status {
     if (current?.agent === agent) return { ...current.view }
-    return { phase: 'off', detail: current ? '另一边正在用电脑，等它做完。' : '尚未开启' }
+    return { phase: 'off', detail: current ? 'The other side is using the computer; wait for it to finish.' : 'Not active yet' }
   }
 
   function show(s: Control, phase: Phase, detail: string) {
@@ -354,7 +354,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     if (phase === 'active') delete s.next
     s.view = { phase, detail, target: s.target, next: s.next }
     if (phase === 'paused' && s.yieldId && !queued(s.agent) && !s.deadline)
-      s.view = { phase, detail: '已暂停，你先忙，我歇会儿。', yieldId: s.yieldId, yields: s.yields, target: s.target }
+      s.view = { phase, detail: 'Paused. Take your time; I will wait.', yieldId: s.yieldId, yields: s.yields, target: s.target }
     const reply = phase === 'ready' ? s.failure ?? s.reply ?? s.outcome : undefined
     // A bare receipt never covers a last step that failed or was not confirmed.
     const done = !s.failure && !!reply && silent(reply), held = done && !!s.tally?.unconfirmed
@@ -385,26 +385,26 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     delete s.reply
     delete s.outcome
     delete s.failure
-    show(s, 'stopping', '正在停止，等待任务退出并松开键鼠…')
+    show(s, 'stopping', 'Stopping; waiting for the task to exit and release keyboard and mouse…')
     const agent = s.agent
     const programs = ctx.get('cuaPrograms')
     const drain = async () => {
       agent.cancel({ kind: 'user' }, { keepInbox: true })
-      if (!programs) throw new Error('电脑操作这会儿没起来，稍等再试一下。')
+      if (!programs) throw new Error('Computer control is not available right now; wait a moment and try again.')
       // Release just the interrupted CUA worker. A non-cooperative JS timer
       // would otherwise keep the entire stop waiting for the PTC grace period.
       if (interrupted) await programs.release(agent)
       await agent.whenIdle()
       await programs.releaseInputs(agent)
-      if (agent.status !== 'idle') throw new Error('手上还有一件没做完，等它停稳再来。')
+      if (agent.status !== 'idle') throw new Error('Another action is still in progress; wait for it to settle before trying again.')
     }
     let timer: ReturnType<typeof setTimeout>
     const deadline = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('等了几秒还没停稳，再点一次停止试试。')), 6000)
+      timer = setTimeout(() => reject(new Error('It did not settle after several seconds; click Stop again to try once more.')), 6000)
     })
     s.cleanup = Promise.race([drain(), deadline]).then(
-      () => show(s, 'paused', queued(agent) ? pending : s.deadline ?? '已暂停，键鼠松开了。你看下窗口里最后一步。'),
-      () => show(s, 'blocked', '还没确认停稳，键鼠可能没松开。看下窗口，再点一次停止。'),
+      () => show(s, 'paused', queued(agent) ? pending : s.deadline ?? 'Paused; keyboard and mouse have been released. Check the last step in the window.'),
+      () => show(s, 'blocked', 'Stop is not yet confirmed; keyboard or mouse input may still be held. Check the window and click Stop again.'),
     ).finally(() => {
       clearTimeout(timer)
       delete s.cleanup
@@ -413,11 +413,11 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
   }
 
   function checkReady(agent: Agent) {
-    if (agent.status !== 'idle') throw new Error('请先停止当前任务。')
+    if (agent.status !== 'idle') throw new Error('Stop the current task first.')
     if (queued(agent)) throw new Error(pending)
-    if (!flash(agent.model.current())) throw new Error('我只认官方的 DeepSeek Flash，麻烦切回去。')
+    if (!flash(agent.model.current())) throw new Error('Only the official DeepSeek Flash is supported; please switch back to it.')
     if (!ctx.get('cuaPrograms') || !ctx.tools.get(program, agent)) {
-      throw new Error('还没打开“自动电脑操作”，开一下我才能动手。')
+      throw new Error('Automatic computer control is not enabled yet; turn it on before I can act.')
     }
   }
 
@@ -442,12 +442,12 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     // The original request is already in the session. Do not send it twice or
     // turn a suspended program (and its stale coordinates) into a new action.
     const message = createUserMessage({
-      source: { kind: 'deepfall-notice', form: 'notice', summary: '临时让出控制后继续' },
-      content: [{ type: 'text', text: '键鼠已空闲，继续刚才未完成的任务。先重新读取目标窗口，再按原要求处理剩余部分。上一步可能已生效，不重放输入。保留用户改动，目标不明或存在冲突时停下说明。' }],
+      source: { kind: 'deepfall-notice', form: 'notice', summary: 'Continue after a temporary yield of control' },
+      content: [{ type: 'text', text: 'Keyboard and mouse are idle. Continue the task that was not finished: re-read the target window first, then handle the remaining part as originally requested. The previous step may already have taken effect; do not replay input. Preserve any changes made by the user, and stop to explain if the target is unclear or conflicts.' }],
     })
     s.continuation = message.id
     s.next = true
-    show(s, 'ready', '键鼠已空闲，正在重新核对目标窗口。')
+    show(s, 'ready', 'Keyboard and mouse are idle; re-checking the target window.')
     expLog('input-resume')
     agent.followup(message)
   }
@@ -455,24 +455,24 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
   // at: when the host received the instruction, the base of its "today" even if the first step starts after midnight.
   async function command(agent: Agent, action: string, text?: string, at = Date.now(), only = false): Promise<Status> {
     if (action === 'start') {
-      if (current) throw new Error('另一边还开着电脑操作，先把那边关掉。')
+      if (current) throw new Error('Computer control is still active on the other side; turn it off there first.')
       checkReady(agent)
       current = { agent, revision: 0, focus: new Map(), selectors: new Map(), windows: new Map(), teach: text === 'teach' ? { pids: new Set(), n: 0, gen: 0 } : undefined,
-        view: { phase: 'ready', detail: '输入指令，按回车开始。' } }
+        view: { phase: 'ready', detail: 'Type an instruction and press Enter to start.' } }
       notify(agent, current.view)
       return status(agent)
     }
     const s = current
-    if (!s || s.agent !== agent) throw new Error('这边还没开始，先发一句要做什么。')
+    if (!s || s.agent !== agent) throw new Error('This side has not started yet; first send a message saying what you want to do.')
     if (only && (action !== 'submit' || s.view.phase !== 'ready' || s.next || s.yieldId || s.continuation || queued(agent))) throw new Error(unsent)
     // A submit outside ready redirects: busy through its stop until the follow-up runs.
     s.next = action === 'submit' && s.view.phase !== 'ready'
     if (s.yieldId) {
       delete s.yieldId
-      if (s.view.yieldId) show(s, 'paused', '已暂停，键鼠已释放。')
+      if (s.view.yieldId) show(s, 'paused', 'Paused; keyboard and mouse have been released.')
     }
     if (action === 'submit' && s.view.phase === 'ready') {
-      if (!text?.trim()) throw Error('请输入操作要求。')
+      if (!text?.trim()) throw Error('Please enter what you want done.')
       checkReady(agent)
       s.asked = at
       agent.followup(createUserMessage({source: {kind: 'user'}, content: [{ type: 'text', text }]}))
@@ -480,19 +480,19 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     }
     if (action === 'submit') action = 'redirect'
     if (action === 'resume') {
-      if (s.view.phase !== 'paused') throw new Error('还没停稳，先点一下停止。')
+      if (s.view.phase !== 'paused') throw new Error('It has not settled yet; click Stop first.')
       checkReady(agent)
       s.revision++
       delete s.deadline
-      show(s, 'ready', '已恢复。请发送新指令，操作前会重新查看窗口。')
+      show(s, 'ready', 'Resumed. Send a new instruction; the window will be re-checked before acting.')
       return status(agent)
     }
     if (!['pause', 'stop', 'takeover', 'redirect', 'disable'].includes(action)) {
-      throw new Error('这个指令我不认识。')
+      throw new Error('Unknown command.')
     }
     const request = text ?? ''
     if (action === 'redirect' && (!request.trim() || s.view.phase === 'blocked')) {
-      throw new Error('请先确认已停稳，再输入新的要求。')
+      throw new Error('Confirm that it has settled first, then enter a new request.')
     }
     const revision = ++s.revision
     if (s.view.phase !== 'paused') await halt(s)
@@ -505,12 +505,12 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
       const message = createUserMessage({
         source: { kind: 'user' },
         content: [
-          { type: 'text', text: '用户改口，原任务不取消：先重读目标窗口，有意外结果就停下报告，否则按改动调整后接着做完。改动为\n' },
+          { type: 'text', text: 'The user changed the request; the original task is not cancelled. Re-read the target window first and stop to report any unexpected result; otherwise adjust to the change and finish the task. The change is:\n' },
           { type: 'text', text: request },
         ],
       })
       s.redirectId = message.id
-      show(s, 'ready', '已停稳，准备重新查看目标。')
+      show(s, 'ready', 'Settled; preparing to re-check the target.')
       agent.followup(message)
     }
     return status(agent)
@@ -558,7 +558,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
       delete s.continuation
       s.userText = blocks.length === 1 && blocks[0]?.type === 'text' ? blocks[0].text : undefined
       if (!s.needsRead) {
-        s.goal = fresh.id === s.redirectId ? [s.goal, s.userText].filter(Boolean).join('\n改口：') || undefined : s.userText
+        s.goal = fresh.id === s.redirectId ? [s.goal, s.userText].filter(Boolean).join('\nRedirect: ') || undefined : s.userText
         if (fresh.id !== s.redirectId) { trace(agent, { reset: true }); s.steps = 0; delete s.said }
         delete s.yields
       }
@@ -579,7 +579,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
         const ids = [...new Set(named(text, apps).map(([, id]) => id))]
         const sole = ids.length === 1 && !thinking && !s.teach && !s.step.local?.summary ? catalog().find(k => k.id === ids[0]) ?? { id: ids[0], name: ids[0] } : undefined
         const start = !!sole && !tentative(text) && !blocklist.blocked(sole)
-        // "在某应用里……", a long request, a line naming one app and a follow-up to the last line's app all take the one opening read.
+        // "In <some app>, ...", a long request, a line naming one app and a follow-up to the last line's app all take the one opening read.
         if (s.step.local?.observeOnly || !thinking && step === 1 && !s.step.local && (!!s.teach || !!last || !!sole || text.length >= 38 || (text.length >= 20 && /[，,、；;。\n]/u.test(text)))) {
           // The user's front window first; a blocked app is skipped, not read.
           const { frontmost, order } = desk()
@@ -587,12 +587,12 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
           const front = allowed[0]
           s.step.local = { name: program, observeOnly: true, args: {
             code: discover(text, apps, front, allowed.filter(a => a.pid !== front?.pid).slice(0, 4), !!s.teach, last, start),
-            description: '查看眼前窗口并查找指令提及的运行中应用' } }
+            description: 'Inspect the visible windows and find running apps mentioned in the instruction' } }
         }
       }
       if (fresh.id === s.redirectId) delete s.redirectId
     }
-    show(s, 'active', !s.step.local ? 'Flash 正在处理当前指令。' : s.step.local.summary ? '本机正在处理明确指令。' : '正在读取目标窗口。')
+    show(s, 'active', !s.step.local ? 'Flash is working on the current instruction.' : s.step.local.summary ? 'Handling the explicit instruction locally.' : 'Reading the target window.')
     let decision = await next()
     if (decision.kind !== 'reject') {
       await offload(agent, !!fresh && !s.needsRead)
@@ -601,12 +601,12 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
       if (fresh) {
         // Across midnight the submission day stays the base of "today" and "tomorrow".
         const now = clock(Date.now()), from = s.asked ? clock(s.asked) : now
-        const text = from.day === now.day ? `（现在：${now.text}）` : `（原指令提交于 ${from.text}；现在：${now.text}。原话里的今天、明天按提交日计算）`
+        const text = from.day === now.day ? `(Now: ${now.text})` : `(The original instruction was submitted at ${from.text}; now: ${now.text}. "Today" and "tomorrow" in the original message are calculated from the submission day.)`
         // The notebook rides the first real instruction of a session once: never a redirect, a continuation or a later turn.
         const note = !s.memoSent && fresh.source.kind === 'user' ? memo() : ''
         if (fresh.source.kind === 'user') s.memoSent = true
         decision = { ...decision, messages: [...decision.messages, createUserMessage({
-          source: { kind: 'deepfall-notice', form: 'notice', summary: '本地时间' }, content: [{ type: 'text', text: note ? text + '\n' + note : text }] })] }
+          source: { kind: 'deepfall-notice', form: 'notice', summary: 'Local time' }, content: [{ type: 'text', text: note ? text + '\n' + note : text }] })] }
       }
     }
     const progress = s.progress
@@ -626,13 +626,13 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
       if (still) progress.warned = true
       delete progress.anchor
       delete progress.pointing
-      const goal = s.goal && s.goal.length <= 640 ? '本次指令（仅供核对，已完成的不要重做）' + s.goal + '\n' : ''
-      const reason = still ? '同一窗口连续几轮像素点击后画面完全没变。先对照最新截图核对目标和坐标（直接用图上像素，不换算），或改用控件编号、菜单、键盘；再无变化就停下报告卡点。' : web ? '网页连续打不开或超时。不要再试同一网站，换搜索结果里的其他来源或国内能打开的站点。' : pointing >= 7 ? '已在同一窗口连续点击或拖动多次。若是可选调整，立即跳过，转到下一项。若属于必做步骤但无效，换用原生批量操作或其他控件。' : stalled ? '近期反复停在相似界面。若用户要求的结果没有实质进展，立即放下当前局部调整，先完成其余必需项；仅当它挡住后续步骤才换路径。不要重放已发出的操作。' : '任务已进行多轮，先核对还缺哪项必需结果。'
+      const goal = s.goal && s.goal.length <= 640 ? 'Current instruction (reference only; do not redo completed items): ' + s.goal + '\n' : ''
+      const reason = still ? 'After several rounds of pixel clicks in the same window, the screen did not change at all. First check the target and coordinates against the latest screenshot (use its pixel coordinates directly, with no conversion), or switch to control IDs, menus, or the keyboard. If there is still no change, stop and report the blocker.' : web ? 'Web pages keep failing to open or timing out. Do not retry the same site; try other sources from the search results or other sites that can be reached from here.' : pointing >= 7 ? 'You have clicked or dragged repeatedly in the same window. If this is an optional adjustment, skip it immediately and move to the next item. If it is a required step but is not working, switch to native batch operations or other controls.' : stalled ? 'Recently the task keeps stopping at similar screens. If there is no real progress toward the result the user requested, drop the current local adjustment immediately and complete the other required items first; only switch paths if this blocks later steps. Do not replay actions already sent.' : 'The task has run for several rounds; first check which required result is still missing.'
       // Loop requests are frozen. Admit the reminder once, as a non-user
       // notice scoped to the ongoing task in the panel's in-memory log.
       const notice = createUserMessage({
-        source: { kind: 'deepfall-notice', form: 'notice', summary: '任务进度提醒' },
-        content: [{ type: 'text', text: goal + reason + '遵守指定的操作方式。按原话，下一步直接做尚缺的必需项，能成组完成的不要拆开。已满足就核实交付并结束，不追加修改。换路仍无进展就报告卡点。' }],
+        source: { kind: 'deepfall-notice', form: 'notice', summary: 'Task progress reminder' },
+        content: [{ type: 'text', text: goal + reason + 'Follow the specified way of operating. Based on the original wording, do the missing required items directly in the next step, and do not split work that can be done as a batch. If everything is already satisfied, verify and deliver, then finish without additional edits. If switching paths still makes no progress, report the blocker.' }],
       })
       return { ...decision, messages: [...decision.messages, notice] }
     }
@@ -690,7 +690,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     const call = step.local
     if (call) {
       if (s.step !== step || step.localId || !step.tools.declarations.some(t => t.name === call.name))
-        throw Error('这一步已经过时了，我没有重做。')
+        throw Error('This step is already stale; I did not redo it.')
       const id = brandString<ToolCallId>('deepfall_' + randomUUID().replaceAll('-', ''))
       step.localId = id
       const args = JSON.stringify(call.args)
@@ -710,7 +710,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     const live = () => current === s && s.step === step && !step.signal.aborted
     const expire = () => {
       if (!live()) return
-      s.deadline = (step.generating ? '操作指令没收全' : '下一步想太久了') + '，我先停一下。你看看做到哪了，再跟我说怎么接着来。'
+      s.deadline = (step.generating ? 'The operation call was not received in full' : 'Thinking about the next step took too long') + '; I will pause for now. Check how far it got, then tell me how to continue.'
       void halt(s)
     }
     const remaining = () => Math.max(1, step.started! + budget + (step.generating ? 12000 : 0) - Date.now())
@@ -779,7 +779,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
               callId = chunk.id
               scan = argText()
               // The last step's own line stays up while the next one is written.
-              trace(s.agent, { ...!s.said && { beat: chunk.name === shell ? '正在写命令…' : '正在写操作代码…' }, kind: 'step', text: '▶ ' + (chunk.name ?? '操作'), ...pet(s, 'code') })
+              trace(s.agent, { ...!s.said && { beat: chunk.name === shell ? 'Writing command…' : 'Writing action code…' }, kind: 'step', text: '▶ ' + (chunk.name ?? 'action'), ...pet(s, 'code') })
             }
             text += scan(chunk.argumentsDelta)
             flush()
@@ -821,7 +821,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
       // Flash may still copy the English examples in DSH's tool descriptions, above all with thinking on: only a mainly Chinese line is shown (an English one may hold a Chinese file name).
       const note = typeof args?.description === 'string' ? args.description.replace(/\s+/g, ' ').trim() : ''
       const said = (note.match(/\p{Script=Han}/gu)?.length ?? 0) > (note.match(/[a-z]+/gi)?.length ?? 0) ? note : undefined
-      const what = exec.name === 'cua' ? '  · ' + args?.method : exec.name === program ? '▷ ' + (said ?? '执行操作代码')
+      const what = exec.name === 'cua' ? '  · ' + args?.method : exec.name === program ? '▷ ' + (said ?? 'Running action code')
         : '▷ ' + exec.name + ' ' + String(args?.command ?? args?.path ?? '').slice(0, 160)
       const op = exec.name === 'cua' ? (exec.arguments as { params?: { appHandle?: unknown, windowId?: unknown } }).params : undefined
       if (typeof op?.appHandle === 'string' && typeof op.windowId === 'string') {
@@ -833,7 +833,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
         s.steps = (s.steps ?? 0) + 1
         s.said = said
       }
-      trace(s.agent, { beat: s.said ?? beat ?? (exec.name === 'cua' ? '正在操作…' : '正在处理…'), step: s.steps, kind: 'step', text: scrubHost(what), ...pet(s, actionKind) })
+      trace(s.agent, { beat: s.said ?? beat ?? (exec.name === 'cua' ? 'Acting…' : 'Working…'), step: s.steps, kind: 'step', text: scrubHost(what), ...pet(s, actionKind) })
     }
     return next()
   })
@@ -851,7 +851,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     // call, restore it, and report only this fuse's own expiry.
     const fuse = new AbortController()
     const timer = fused ? setTimeout(() => fuse.abort(), bashLimit) : undefined
-    const prompt = watch && touched.some(d => !folders.has(d)) ? setTimeout(() => { show(s, 'active', asking); if (s === current) notify(s.agent, s.view, '系统在问能不能访问文件夹，你点一下就好', 'notice') }, 4000) : undefined
+    const prompt = watch && touched.some(d => !folders.has(d)) ? setTimeout(() => { show(s, 'active', asking); if (s === current) notify(s.agent, s.view, 'The system is asking about folder access; just click to respond.', 'notice') }, 4000) : undefined
     const upstream = exec.signal
     if (fused) exec.signal = AbortSignal.any([upstream, fuse.signal])
     try {
@@ -899,7 +899,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     if (refused) throw new Error(refused)
     const written = await clip.write(m[1], m[2])
     if (written === undefined) clip.restore()
-    if (written !== '') throw new Error(written ?? '系统可能正在询问文件夹访问权限，请在弹窗里选择；本次未粘贴，不要重试。')
+    if (written !== '') throw new Error(written ?? 'The system may be asking for folder access permission; choose in the popup. Nothing was pasted this time; do not retry.')
     try {
       const { appHandle, windowId } = op.params
       ;(exec as { arguments: unknown }).arguments = { method: 'pressKey', params: { appHandle, ...windowId ? { windowId } : {}, key: 'v', modifiers: ['command'] } }
@@ -944,7 +944,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     if (!s || exec.agent !== s.agent || exec.name !== program || exec.parent || runs.has(exec.token)) return next()
     if (!s.helpers && exec.definition) {
       try {
-        await exec.definition.execute({ code: helpers + appNames(catalog()) + (win ? winHelpers : dropHelpers), description: '准备观察助手' }, exec as ToolRunContext)
+        await exec.definition.execute({ code: helpers + appNames(catalog()) + (win ? winHelpers : dropHelpers), description: 'Prepare observation helpers' }, exec as ToolRunContext)
         s.helpers = true
       } catch { /* The model's own program still runs; dfFind stays undefined. */ }
     }
@@ -978,15 +978,15 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
       try {
         const value = await exec.definition.execute({ code: refresh(selector, target.appHandle, target.windowId, failed,
           pixel ? s.progress?.drawn?.has(digest(target.appHandle, target.windowId)) ? 2 : 1 : 0, s.windows.get(target.appHandle), read, used),
-          description: failed ? '读取报错后的窗口摘要' : '读取操作后的窗口变化' }, exec as ToolRunContext) as { logs?: unknown }
+          description: failed ? 'Read the window summary after the error' : 'Read the window changes after the action' }, exec as ToolRunContext) as { logs?: unknown }
         const text = Array.isArray(value?.logs) ? value.logs.join('').trim() : ''
         if (text.startsWith(shotNote)) {
           // The image reaches the model only through the program's own projection on this same execution.
           const shown = exec.definition.projectContent?.(exec, { isError: false, value: value as JsonValue, content: [] })
           if (shown?.some(c => c.type === 'image')) run.shown = shown
           else run.extra = shotMissing
-        } else if (text && !exec.signal.aborted) run.extra = (failed ? '\n[报错后当前窗口摘要]\n' : '\n[操作后最新窗口变化]\n') + text +
-          (/\bAXSheet\b|(?:save|open)-panel/.test(text) && /\bAXTextField\b/.test(text) ? '\n这是存储或打开面板时，用 await dfDialog(dfApp, "/绝对路径/文件名") 一步到位，不逐层点目录。' : '')
+        } else if (text && !exec.signal.aborted) run.extra = (failed ? '\n[Current window summary after error]\n' : '\n[Latest window changes after action]\n') + text +
+          (/\bAXSheet\b|(?:save|open)-panel/.test(text) && /\bAXTextField\b/.test(text) ? '\nWhen saving or opening from a panel, use await dfDialog(dfApp, "/absolute/path/filename") to do it in one step instead of clicking through folders.' : '')
         expLog('refresh', { ms: Date.now() - t0, chars: text.length, failed, refreshFailed: false })
       } catch { expLog('refresh', { ms: Date.now() - t0, failed, refreshFailed: true }) /* The program's own result stands. */ }
       finally { s.used = used } // This read is not the program using a window.
@@ -1114,7 +1114,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     const s = current
     if (!s) return
     if (s.agent !== exec.agent) {
-      if (exec.name === program || exec.name === 'cua') return '另一边正在用电脑，等它做完。'
+      if (exec.name === program || exec.name === 'cua') return 'The other side is using the computer; wait for it to finish.'
       return
     }
     const teaching = s.teach && teachGate(program, exec.name, !!exec.parent, exec.arguments, s.teach.pids)
@@ -1122,13 +1122,13 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     const step = s.step
     if (s.view.phase !== 'active' || !step || step.tools !== exec.toolStep ||
         step.signal.aborted || exec.signal.aborted || !flash(s.agent.model.current())) {
-      return '任务已经停了或换了，旧的这步不要再试。'
+      return 'The task has stopped or changed; do not retry this old step.'
     }
     if (s.failure) return s.failure
     if (exec.name === program && !exec.parent && step.parents.has(exec.token)) return
     if (!exec.parent && open.has(exec.name)) {
       const args = exec.arguments as Record<string, unknown> | undefined
-      if (exec.name === 'skill' && args?.name !== 'office') return '电脑操作规则已在提示中提供，本会话只可加载 office 技能。'
+      if (exec.name === 'skill' && args?.name !== 'office') return 'Computer-control rules are already provided in the prompt; this session may only load the office skill.'
       // The block list also covers shell routes to an application.
       const hit = exec.name === shell && typeof args?.command === 'string' ? blocklist.mentioned(args.command) : undefined
       if (hit) {
@@ -1136,7 +1136,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
         return s.failure
       }
       // A direct reminder or event write is still Reminders or Calendar for the block list.
-      const app = exec.name === 'apple_schedule' ? args?.kind === 'event' ? { id: 'com.apple.iCal', name: '日历' } : { id: 'com.apple.reminders', name: '提醒事项' } : undefined
+      const app = exec.name === 'apple_schedule' ? args?.kind === 'event' ? { id: 'com.apple.iCal', name: 'Calendar' } : { id: 'com.apple.reminders', name: 'Reminders' } : undefined
       const listed = app && blocklist.blocked(app)
       if (listed) return s.failure = refusal(listed.name)
       if (exec.name === shell && typeof args?.command === 'string' && scripting.test(args.command)) return scriptingRefusal
@@ -1144,14 +1144,14 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
       const kill = exec.name === shell && typeof args?.command === 'string' ? args.command.match(killing) : undefined
       if (kill && (win || kill[1] !== 'kill' || /\bpgrep\b/.test(String(args?.command)) || kill[2].split(/\s+/).some(w => w && blocklist.selector(w)))) return killRefusal
       if (/^(?:read|read_image|bash|document_\w+)$/.test(exec.name) && foldersOf(args).some(d => folders.get(d) === false)) return folderDenied
-      show(s, 'active', '正在用文件、命令行或网页工具处理。')
+      show(s, 'active', 'Working with file, command-line, or web tools.')
       return
     }
     if (exec.name !== 'cua' || !exec.parent || !step.parents.has(exec.parent.token)) {
-      return '这个工具这里用不了，只能用电脑操作、文件、命令行、网页和办公文档。'
+      return 'This tool is not available here; only computer control, files, the command line, the web, and office documents can be used.'
     }
     const op = exec.arguments as CuaOperation
-    if (s.needsRead && isInput(op)) return '接管后须先重新读取目标窗口，不可沿用之前的坐标或控件。'
+    if (s.needsRead && isInput(op)) return 'After taking over, re-read the target window first; do not reuse previous coordinates or controls.'
     // The user's block list applies at once, to new and already granted handles.
     const refused = blocklist.check(op)
     if (refused) {
@@ -1167,7 +1167,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     if (run && op.method === 'scroll') {
       const target = digest(op.params.appHandle, op.params.windowId)
       const count = run.scrolls?.target === target ? run.scrolls.count + 1 : 1
-      if (count > 12) return '已连续滚动多次。请先看目标窗口当前内容，用一次合适的行数滚动或直接定位，勿重放循环。'
+      if (count > 12) return 'Scrolled several times in a row. Check the current content of the target window first, then scroll once with an appropriate line count or locate the target directly; do not replay the loop.'
       run.scrolls = { target, count }
     }
     // Mac keys are sent to the focused window of the app. Keep DSH's
@@ -1180,7 +1180,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     }
     if (isInput(op)) {
       if ('appHandle' in op.params) s.target = s.selectors.get(op.params.appHandle) ?? s.target
-      show(s, 'active', '正在操作目标，请留意窗口变化。')
+      show(s, 'active', 'Operating on the target; watch for changes in the window.')
     }
   })
 
@@ -1188,7 +1188,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     const s = current
     if (!s || exec.agent !== s.agent || !s.step || s.step.tools !== exec.toolStep) return
     if (result.isError) trace(s.agent, { kind: 'step', text: scrubHost('  ✗ ' + result.error.message.split('\n', 1)[0].slice(0, 160)), ...pet(s, 'error') })
-    else if (!exec.parent) trace(s.agent, { kind: 'step', text: '  ✓ 完成' })
+    else if (!exec.parent) trace(s.agent, { kind: 'step', text: '  ✓ Done' })
     const tally = s.tally ??= { inputs: 0, errors: 0 }
     if (!exec.parent) {
       if (exec.name === 'web_fetch' && s.progress) s.progress.web = result.isError ? (s.progress.web ?? 0) + 1 : 0
@@ -1210,16 +1210,16 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     const op = exec.arguments as CuaOperation
     const code = result.isError ? result.error.info?.code : undefined
     if (code === 'USER_ACTIVE') { yieldInput(s.agent); return }
-    if (code === 'APP_ACCESS_TIMED_OUT') s.failure = '应用授权等太久没人点，我先停下了。'
-    if (code === 'SYSTEM_INPUT_APPROVAL_TIMED_OUT') s.failure = '系统键鼠授权一直没点，我先停下了。'
+    if (code === 'APP_ACCESS_TIMED_OUT') s.failure = 'I waited too long for someone to approve app access, so I stopped.'
+    if (code === 'SYSTEM_INPUT_APPROVAL_TIMED_OUT') s.failure = 'The system keyboard/mouse access prompt went unanswered, so I stopped.'
     if (code === 'APP_ACCESS_DENIED' || code === 'APP_ACCESS_REVOKED' || code === 'SYSTEM_INPUT_DENIED' || code === 'SYSTEM_INPUT_APPROVAL_CANCELLED')
-      s.failure = '没拿到授权，我就不动了。'
+      s.failure = 'I did not get permission, so I will not act.'
     if (code === 'SESSION_LOCKED' || (op.method === 'getCapabilities' && !result.isError && result.value &&
         typeof result.value === 'object' && 'sessionLocked' in result.value && result.value.sessionLocked === true))
-      s.failure = '屏幕锁了，我先停下。解锁后再叫我。'
+      s.failure = 'The screen is locked, so I stopped. Call me again after unlocking it.'
     if (result.isError && isInput(op)) tally.unconfirmed = true
     if (result.isError || s.failure) {
-      show(s, 'active', s.failure ?? '本次操作未确认，请先核对窗口。')
+      show(s, 'active', s.failure ?? 'This action is not confirmed; check the window first.')
       return
     }
     if (op.method === 'getState' || op.method === 'screenshot') {
@@ -1300,11 +1300,11 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
       }
     }
     if (op.method === 'getState' || op.method === 'screenshot') {
-      show(s, 'active', '已读取目标，正在核对。')
+      show(s, 'active', 'Target read; verifying.')
     } else if (isInput(op)) {
       if (value && typeof value === 'object' && 'dispatched' in value && value.dispatched === false) {
         tally.unconfirmed = true
-        show(s, 'active', '动作未派发，请先检查当前窗口。')
+        show(s, 'active', 'The action was not dispatched; check the current window first.')
       } else {
         tally.inputs++
         tally.unread = true
@@ -1336,7 +1336,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
         if (run && 'appHandle' in op.params) {
           run.last = { appHandle: op.params.appHandle, windowId: 'windowId' in op.params ? op.params.windowId : undefined }
         }
-        show(s, 'active', '已收到操作回执，结果仍需核对。')
+        show(s, 'active', 'Action receipt received; the result still needs verification.')
       }
     }
   })
@@ -1364,7 +1364,7 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     }
     if (event.type !== 'turn/end') return
     delete s.progress
-    if (event.data.reason.kind === 'error') s.failure ??= '这次没做完，中途出了岔子。你看下做到哪了，再让我接着来。'
+    if (event.data.reason.kind === 'error') s.failure ??= 'This task was not finished; something went wrong along the way. Check how far it got, then tell me to continue.'
     delete s.step
     s.focus.clear()
     delete s.userText
@@ -1378,9 +1378,9 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
     if (status === 'idle' && s.view.phase === 'active') {
       delete s.goal
       delete s.yields
-      show(s, 'ready', s.failure ?? s.reply ?? s.outcome ?? '做完了，你看一眼窗口对不对。')
+      show(s, 'ready', s.failure ?? s.reply ?? s.outcome ?? 'Done. Take a look and check that the window is right.')
     } else if (status === 'running') {
-      if (s.view.phase === 'ready') show(s, 'active', '正在准备本轮操作。')
+      if (s.view.phase === 'ready') show(s, 'active', 'Preparing this round of actions.')
       else if (s.view.phase !== 'active') {
         // The driver reserves cancellation before publishing 'running'. Stop
         // there, before a wake during handoff can claim an older inbox item.

@@ -46,7 +46,7 @@ if (!cua.dfSelect) {
     return app
   }
 }
-var dfSecret = /AXSecureTextField|密码|口令|验证码|密钥|password|passcode|secret|token/i
+var dfSecret = /AXSecureTextField|password|passcode|passphrase|secret|token|verification code|api[ _-]?key/i
 var dfBrief = (tree, keywords, maxChars) => {
   const max = Math.max(600, Number(maxChars) || 4000)
   const words = [].concat(keywords ?? []).map(k => String(k).toLowerCase()).filter(Boolean)
@@ -74,13 +74,13 @@ var dfBrief = (tree, keywords, maxChars) => {
   const named = i => /^\s*- \[\d+\] AX(?:Button|Link|RadioButton|CheckBox|MenuButton|MenuItem|Tab)\b[^\n]*? "[^"]+"/.test(rows[i])
   rows.forEach((_, i) => { if (i >= content && named(i)) order.add(i) })
   rows.forEach((_, i) => { if (i < content && named(i)) order.add(i) })
-  const note = "（全树 " + rows.length + " 行" + (${incomplete}.test(all) ? "，读取已按节点上限截断" : "") + "）"
+  const note = "(full tree: " + rows.length + " lines" + (${incomplete}.test(all) ? ", read truncated at the node limit" : "") + ")"
   const keep = new Set()
   let used = note.length + 40
   for (const i of order) { const n = rows[i].length + 3; if (used + n <= max) { used += n; keep.add(i) } }
   let out = "", last = -1
   for (const i of [...keep].sort((a, b) => a - b)) { out += (rows.slice(last + 1, i).some((_, k) => texty(last + 1 + k)) ? "…\n" : "") + rows[i] + "\n"; last = i }
-  return out + note + (keep.size < order.size ? " 另有 " + (order.size - keep.size) + " 个控件未列出。" : "")
+  return out + note + (keep.size < order.size ? " " + (order.size - keep.size) + " more controls not listed." : "")
 }
 var dfFind = async (target, keywords, maxChars, options) =>
   dfBrief(await target.getAccessibilityTree({ maxElements: 400, ...options }), keywords, maxChars)
@@ -105,16 +105,16 @@ var dfReadPage = async (win, { from = 0 } = {}) => {
       if (role === "AXHeading") { flush(); if (text) out.push("## " + text); continue }
       if (role === "AXCell") { line += " | "; continue }
       if (!/^AX(?:StaticText|Link|Image)$/.test(role)) { flush(); continue }
-      if (text && !line.endsWith(text + " ") && out.at(-1) !== "## " + text) line += (role === "AXImage" ? "[图 " + text + "]" : text) + " "
+      if (text && !line.endsWith(text + " ") && out.at(-1) !== "## " + text) line += (role === "AXImage" ? "[image: " + text + "]" : text) + " "
     }
     flush()
     const whole = out.join("\n"), cut = /^Accessibility tree truncated/m.test(tree)
     const gap = /^\s*\[(?:Child list incomplete|One child could not be read)|^Window discovery incomplete/m.test(tree)
-    page = globalThis.dfPage = { win, whole, note: !/\bAXWebArea\b/.test(tree) ? "这个窗口没有网页区域，请改用 dfFind 或看图。" : !whole ? "网页区域没有可读文字（可能是画布或尚未加载），请看图。" :
-      cut ? "源树已在读取上限处截断：以上只是页面前段，翻页补不齐，需滚动页面后重读或看图，不要说已读完全文。" : gap ? "页面有区域不可读，以上内容可能缺漏，不要说已读完全文。" : "" }
+    page = globalThis.dfPage = { win, whole, note: !/\bAXWebArea\b/.test(tree) ? "This window has no web area; use dfFind or look at the screenshot instead." : !whole ? "The web area has no readable text (it may be a canvas or not loaded yet); look at the screenshot." :
+      cut ? "The source tree was truncated at the read limit: the text above is only the first part of the page. Paging cannot fill the gap; scroll the page and re-read or use the screenshot. Do not claim to have read the whole page." : gap ? "Parts of the page could not be read, so the text above may be incomplete. Do not claim to have read the whole page." : "" }
   }
   const text = page.whole.slice(from, from + 5800), next = from + 5800 < page.whole.length
-  return inspect(text + (next ? "\n（本次只到第 " + (from + 5800) + " 字，余文用 await dfReadPage(dfWin, { from: " + (from + 5800) + " }) 续读）" : "") + (page.note ? "\n" + page.note : "")), text
+  return inspect(text + (next ? "\n(This read stops at character " + (from + 5800) + "; continue with await dfReadPage(dfWin, { from: " + (from + 5800) + " }) for the rest.)" : "") + (page.note ? "\n" + page.note : "")), text
 }
 // The tree alone serves the first step when it came back whole and its content
 // (a browser's page, never its shell or the menu bar) shows the request: two of
@@ -122,7 +122,7 @@ var dfReadPage = async (win, { from = 0 } = {}) => {
 // carrying text, or a focused field to type into and no blank leaf at all.
 // Self-drawn windows (a canvas, an office suite's document area) fail both.
 var dfEnough = (brief, words, appName) => {
-  if (/\n（全树 \d+ 行/.test(brief) || ${incomplete}.test(brief)) return false
+  if (/\n\(full tree: \d+ lines/.test(brief) || ${incomplete}.test(brief)) return false
   const rows = brief.split("\n"), menu = rows.findIndex(l => /\bAXMenuBar/.test(l)), field = /\bAX(?:TextField|SearchField|ComboBox|TextArea)\b/
   const body = rows.slice(Math.max(2, rows.findIndex(l => /\bAXWebArea\b/.test(l)) + 1), menu < 0 ? rows.length : menu)
   const leaves = body.filter((l, i) => !(body[i + 1]?.search(/\S/) > l.search(/\S/)))
@@ -136,7 +136,7 @@ var dfEnough = (brief, words, appName) => {
 // start (#586): the host allows starting the one app the line names when it is not running.
 var dfDiscover = async (head, aliases, front, order, words, teach, last, start) => {
   const show = a => a.name + " | " + a.id + " | " + a.pid
-  inspect("frontmost: " + (front ? show(front) : "未知") + "\nwindowOrder: " + JSON.stringify(order.map(show)))
+  inspect("frontmost: " + (front ? show(front) : "unknown") + "\nwindowOrder: " + JSON.stringify(order.map(show)))
   const caps = await cua.getCapabilities()
   if (caps.sessionLocked !== false || !caps.permissions.accessibility) return inspect(caps)
   // Name matching is only a hint; list every running app as well, so a
@@ -154,7 +154,7 @@ var dfDiscover = async (head, aliases, front, order, words, teach, last, start) 
   const started = sole.length === 1 ? await dfOpen(sole[0], undefined, true).then(async () => (await cua.listApps()).find(a => a.pid && a.isRunning && a.id === sole[0]), () => undefined) : undefined
   // Otherwise a stopped target or a short alias is not a reason to inspect another
   // application's document. Let Flash resolve the target from the app list.
-  if (!named.length && !prior.length && !started && (aliases.length || /打开|启动|切换到|进入|\b(?:open|launch|start|switch to)\b/iu.test(head)))
+  if (!named.length && !prior.length && !started && (aliases.length || /\b(?:open|launch|start|switch to|enter|go to)\b/iu.test(head)))
     return teach && aliases.length ? inspect("「" + aliases[0][0] + "${closedTail}") : undefined
   const match = started ?? (named.length ? (named.length === 1 ? named[0] : undefined) : prior.length ? (prior.length === 1 ? prior[0] : undefined) : front && apps.find(a => a.pid === front.pid))
   if (!match || /deepfall/i.test(match.displayName + " " + match.id)) return
@@ -170,13 +170,13 @@ var dfDiscover = async (head, aliases, front, order, words, teach, last, start) 
   // Teaching only looks: the whole tree with frames, which the host turns into a numbered digest.
   if (teach) return inspect(await win.getAccessibilityTree({ details: true, maxElements: 400 })), { app, win }
   const brief = await dfFind(win, words, 12000), shot = !dfEnough(brief, words, match.displayName)
-  inspect("dfApp = 应用「" + match.displayName + "」的对象，dfWin = 窗口 " + pick.windowId + " 的对象，均可直接调用。" + (targets.length === 1 ? "" :
-    "dfWin 是该应用最前面的窗口，下面只读了它；若用户原话指的是列表里的别的窗口，用 dfApp.getWindow(id) 切换：" + JSON.stringify(list)), brief)
+  inspect("dfApp = the app object for 「" + match.displayName + "」, dfWin = the object for window " + pick.windowId + "; both are ready to call directly." + (targets.length === 1 ? "" :
+    "dfWin is the app's frontmost window, and only it was read below; if the user's words refer to another window in the list, switch with dfApp.getWindow(id): " + JSON.stringify(list)), brief)
   if (shot) try { inspect(await win.getScreenshot()) } catch { /* The tree alone still serves the first step. */ }
-  inspect("现场已就绪：dfApp、dfWin 是可直接调用的应用和窗口对象（不是字符串），上面的编号来自刚读的控件树" + (shot ? "、坐标来自上面这张刚截的图" : "") +
-    "，现在就能用，都在后台送达：按钮 await dfWin.invoke(\"编号\")，标有 valueWritable=true 的字段 await dfWin.setValue(\"编号\", \"文字\")，无法表达时才 await dfWin.click(\"编号\")" + (shot ? " 或 await dfWin.click([x, y])" : "；这个窗口控件树齐全，按编号操作，遇到树里没有的自绘区域再截图") +
-    "。可用助手：dfFind(dfWin, [关键词]) 定位控件；dfMenu(dfApp, \"文件 > 另存为\") 后台触发菜单命令；dfDialog(dfApp, \"/绝对路径/文件名\") 一步填好系统存储或打开面板；" +
-    "dfPasteFile(dfApp, \"/绝对路径\") 把临时目录里的图片或文件贴到已点好的插入位置。下一步直接操作，不要再截图、读树或检查变量。")
+  inspect("Ready: dfApp and dfWin are directly callable app and window objects (not strings); the numbers above come from the control tree just read" + (shot ? ", and coordinates come from the screenshot just taken above" : "") +
+    ". They are ready to use now and dispatch in the background: for a button use await dfWin.invoke(\"number\"); for a field marked valueWritable=true use await dfWin.setValue(\"number\", \"text\"); only when that cannot express the action use await dfWin.click(\"number\")" + (shot ? " or await dfWin.click([x, y])" : "; this window has a complete control tree, so use numbers, and take a screenshot only for a custom-drawn area missing from the tree") +
+    ". Available helpers: dfFind(dfWin, [keywords]) finds controls; dfMenu(dfApp, \"File > Save As\") triggers a menu command in the background; dfDialog(dfApp, \"/absolute/path/filename\") fills a system save/open panel in one step; " +
+    "dfPasteFile(dfApp, \"/absolute/path\") pastes an image or file from a temporary directory at the insertion point you already clicked. Act directly next; do not take another screenshot, re-read the tree, or inspect variables.")
   return { app, win }
 }
 // Menu-bar direct invoke with fail-closed matching, after Cua Driver invoke_menu and Peekaboo MenuService (MIT).
@@ -196,45 +196,45 @@ var dfMenuRows = tree => {
   }
   const kids = new Map(rows.map(r => [r.key, 0]))
   for (const r of rows) { const p = r.path.slice(0, -1).join("\n"); if (kids.has(p)) kids.set(p, kids.get(p) + 1) }
-  return rows.map(r => ({ ...r, kids: kids.get(r.key), hide: r.path.some((t, i) => /最近|recent|\/\S+\//i.test(t) || kids.get(r.path.slice(0, i).join("\n")) > 30) }))
+  return rows.map(r => ({ ...r, kids: kids.get(r.key), hide: r.path.some((t, i) => /recent|\/\S+\//i.test(t) || kids.get(r.path.slice(0, i).join("\n")) > 30) }))
 }
 var dfMenu = async (app, want, retried) => {
   const norm = s => String(s).trim().replace(/(?:…|\.{3})$/, "").replace(/\s*\(&?\w\)$/, "").replace(/&/g, "").toLowerCase()
   const tree = await app.getAccessibilityTree({ includeMenus: true, maxDepth: 8, maxElements: 6000 })
   const rows = dfMenuRows(tree), parts = String(want).split(">").map(norm).filter(Boolean)
-  const show = r => r.path.join(" > ") + (r.off ? "（灰色）" : r.kids ? "（有子菜单）" : "")
+  const show = r => r.path.join(" > ") + (r.off ? " (greyed out)" : r.kids ? " (has submenu)" : "")
   const hits = rows.filter(parts.length > 1 ? r => r.path.length === parts.length && r.path.every((t, i) => norm(t) === parts[i])
     : r => !r.hide && norm(r.path.at(-1)) === parts[0])
   if (hits.length !== 1) {
-    // Wording differs ("另存为" vs "保存为…"): list the deepest matched parent's items, then substring matches, then the top menus.
+    // Wording differs ("Save As" vs "Save as…"): list the deepest matched parent's items, then substring matches, then the top menus.
     const under = k => rows.filter(r => !r.hide && r.path.length === k + 1 && r.path.slice(0, k).every((t, i) => norm(t) === parts[i]))
     let near = hits
     for (let k = parts.length - 1; !near.length && k > 0; k--) near = under(k)
     if (!near.length) near = rows.filter(r => !r.hide && parts.some(p => norm(r.path.at(-1)).includes(p)))
     if (!near.length) near = under(0)
-    return inspect((hits.length ? "有 " + hits.length + " 个同名菜单项，请改用完整路径" : "没有找到菜单项「" + want + "」" +
-      (/truncated \(maxElements/.test(tree) ? "（菜单没读全）" : "")) + "，未触发。候选：\n" + near.slice(0, 20).map(show).join("\n"))
+    return inspect((hits.length ? "There are " + hits.length + " menu items with that name; use the full path" : "No menu item named 「" + want + "」 was found" +
+      (/truncated \(maxElements/.test(tree) ? " (the menu was not read completely)" : "")) + ". Nothing was triggered. Candidates:\n" + near.slice(0, 20).map(show).join("\n"))
   }
   const hit = hits[0], label = hit.path.join(" > ")
   // A native app in the background reports stale grey items: bring it forward once and read again.
   if (hit.off && !retried) { await app.activate(); return dfMenu(app, want, "activated") }
-  if (hit.off) return inspect("「" + label + "」当前是灰色，未触发。常见原因：没有选中对象、没有打开文稿、有对话框挡着。")
-  if (hit.kids) return inspect("「" + label + "」是子菜单，未触发。下一级：\n" + (rows.filter(r => !r.hide && r.path.length === hit.path.length + 1 &&
-    r.key.startsWith(hit.key + "\n")).map(show).join("\n") || "（不列出，请给出完整路径）"))
+  if (hit.off) return inspect("「" + label + "」 is currently greyed out and was not triggered. Common causes: nothing selected, no document open, or a dialog is in the way.")
+  if (hit.kids) return inspect("「" + label + "」 is a submenu and was not triggered. Next level:\n" + (rows.filter(r => !r.hide && r.path.length === hit.path.length + 1 &&
+    r.key.startsWith(hit.key + "\n")).map(show).join("\n") || "(not listed; provide the full path)"))
   let done = (await app.invoke(hit.id)).dispatched
   if (!done) for (const a of (await app.listActions(hit.id)).filter(a => /^(?:AX)?(?:Press|Pick)$/.test(a))) if (!done) done = (await app.performAction(hit.id, a)).dispatched
-  if (!done) throw Error("菜单项「" + label + "」没有派发成功，请读取窗口核对。")
-  return inspect((retried ? "菜单项原为灰色，已把应用切到前台后触发菜单「" : "已后台触发菜单「") + label + "」。窗口编号已更新，以下面的最新窗口变化为准。"), true
+  if (!done) throw Error("Menu item 「" + label + "」 was not dispatched; read the window to verify.")
+  return inspect((retried ? "The menu item was greyed out; brought the app to the front and triggered 「" : "Triggered 「") + label + "」" + (retried ? "" : " in the background") + ". Window numbers have been updated; rely on the latest window changes below."), true
 }
 // Standard save and open panels by full path through Go to Folder, after Peekaboo DialogService file-dialog navigation (MIT).
 // Paths under the protected user folders are never stat'ed here (that would raise the system folder prompt).
 var dfDialog = async (app, path, menuPath) => {
   const fs = await import("node:fs/promises"), home = (await import("node:os")).homedir(), pause = ms => new Promise(r => setTimeout(r, ms))
-  if (!/^\/(?!.*\/\.\.?(?:\/|$))/.test(path)) return inspect("dfDialog 需要绝对路径，未操作。")
+  if (!/^\/(?!.*\/\.\.?(?:\/|$))/.test(path)) return inspect("dfDialog requires an absolute path; nothing was done.")
   const guarded = ["Desktop", "Documents", "Downloads", "Library/Mobile Documents"].some(d => path.startsWith(home + "/" + d + "/"))
   const existed = !guarded && !!(await fs.stat(path).catch(() => undefined))
   if (!guarded && !existed && !(await fs.stat(path.replace(/\/[^/]*$/, "") || "/").catch(() => undefined))?.isDirectory())
-    return inspect("目录不存在：" + path.replace(/\/[^/]*$/, "") + "，未发任何按键。")
+    return inspect("Directory does not exist: " + path.replace(/\/[^/]*$/, "") + "; no keys were sent.")
   const read = () => app.getAccessibilityTree({ details: true, maxDepth: 6 }), panel = t => /\bid="(?:(?:save|open)-panel|GoToWindow)"/.test(t)
   // The Go to Folder field carries the same system identifier in every app. File rows are writable fields too, so counting fields misreads it.
   const field = t => t.split("\n").find(l => /\bid="PathTextField"/.test(l))
@@ -243,30 +243,30 @@ var dfDialog = async (app, path, menuPath) => {
     if (await dfMenu(app, menuPath) !== true) return
     for (let i = 0; i < 12 && !panel(tree = await read()); i++) await pause(250)
   }
-  if (!panel(tree)) return inspect("没有打开的系统存储或打开面板（应用自绘的对话框请在对话框里直接操作），未发任何按键。")
+  if (!panel(tree)) return inspect("No system save or open panel is open (operate custom app-drawn dialogs directly in the dialog); no keys were sent.")
   let go = field(tree)
-  if (!go && !(await app.pressKey("g", ["command", "shift"])).dispatched) throw Error("前往文件夹快捷键没有派发成功，请读取窗口核对。")
+  if (!go && !(await app.pressKey("g", ["command", "shift"])).dispatched) throw Error("The Go to Folder shortcut was not dispatched; read the window to verify.")
   for (let i = 0; i < 6 && !go; i++) { await pause(250); go = field(tree = await read()) }
-  if (!go) throw Error("没有出现前往文件夹输入框，请读取窗口核对。")
+  if (!go) throw Error("The Go to Folder field did not appear; read the window to verify.")
   const id = go.match(/\[(\d+)\]/)[1]
   if (!(await app.setValue(id, path)).dispatched) { await app.pressKey("a", ["command"]); await app.typeText(path) }
   await app.pressKey("return")
   let closed = false
   for (let i = 0; i < 6 && !closed; i++) { await pause(250); closed = !field(tree = await read()) }
-  if (!closed) { await app.pressKey("escape"); return inspect("无法切换到该路径，请确认目录存在：" + path + "。已关闭前往框，面板保持原样。") }
+  if (!closed) { await app.pressKey("escape"); return inspect("Could not switch to that path; check that the directory exists: " + path + ". The Go to Folder box was closed, and the panel is unchanged.") }
   await app.pressKey("return")
   for (let i = 0; i < 20 && panel(tree); i++) { await pause(250); tree = await read() }
-  if (panel(tree)) throw Error("文件面板还开着，未确认保存或打开，请读取窗口核对。")
-  if (/\bAXSheet\b|subrole=AXDialog/.test(tree)) return inspect("面板已关闭，但出现了新的对话框，未处理：\n" + dfBrief(tree, [], 1500))
+  if (panel(tree)) throw Error("The file panel is still open; save or open was not confirmed. Read the window to verify.")
+  if (/\bAXSheet\b|subrole=AXDialog/.test(tree)) return inspect("The panel closed, but a new dialog appeared and was not handled:\n" + dfBrief(tree, [], 1500))
   const size = !guarded && !existed && (await fs.stat(path).catch(() => undefined))?.size
-  return inspect(existed ? "已选定并打开 " + path : size ? "已保存到 " + path + "（" + size + " 字节）" : "已在面板里确认 " + path + "，面板已关闭。"), true
+  return inspect(existed ? "Selected and opened " + path : size ? "Saved to " + path + " (" + size + " bytes)" : "Confirmed " + path + " in the panel; the panel has closed."), true
 }
 // Clipboard delivery of a file reference (default) or a PNG bitmap, temporary-write and owned-only
 // restore semantics after Peekaboo ClipboardTemporaryWrite (MIT). The host writes, pastes with ⌘V and restores.
 var dfPasteFile = async (app, path, as = "file") => {
   if (!(await app.paste("deepfall-clip:" + (as === "image" ? "image" : "file") + ":" + path)).dispatched)
-    throw Error("图片或文件没有粘贴成功，请读取窗口核对。")
-  return inspect("已把 " + path + " 粘贴到当前插入位置，请读取窗口核对落点。"), true
+    throw Error("The image or file was not pasted; read the window to verify.")
+  return inspect("Pasted " + path + " at the current insertion point; read the window to verify where it landed."), true
 }
 // Waits for a window to settle, after freefall 736c8378 and trycua #9785's bounded observation: read(i) samples it
 // and says true once two samples in a row agree (or there is something to show at once). False when cap ms ran out.
@@ -298,17 +298,17 @@ var dfOpen = async (query, path, quiet) => {
       if (!apps.length) { const rows = await cua.findApps(s).catch(() => []); if (rows.length === 1) apps = rows }
     if (!apps.length) apps = found
   }
-  if (apps.length !== 1) throw Error(apps.length ? "有多个应用匹配「" + query + "」，请说全名。" : "未找到唯一匹配的应用「" + query + "」。请核对名称或应用标识。")
+  if (apps.length !== 1) throw Error(apps.length ? "Multiple apps match 「" + query + "」; please give the full name." : "No single app matches 「" + query + "」. Check the name or app identifier.")
   const { id, displayName: name } = apps[0], select = () => cua.getApp(apps[0].identity || id, true)
   let app = await select(), pid = apps[0].isRunning && apps[0].pid, reopened = false
   const file = path === undefined ? "" : String(path).split("/").pop().toLowerCase(), base = file.replace(/\.[^.]*$/, "")
   if (path !== undefined) {
     path = String(path)
     const fs = await import("node:fs/promises"), home = (await import("node:os")).homedir()
-    if (!/^\/(?!.*\/\.\.?(?:\/|$))/.test(path)) throw Error("dfOpen 需要文件的绝对路径，未打开：" + path)
+    if (!/^\/(?!.*\/\.\.?(?:\/|$))/.test(path)) throw Error("dfOpen requires an absolute file path; not opened: " + path)
     // Paths under the protected user folders are not stat'ed here (that would raise the system folder prompt); open reports a missing one.
     const guarded = ["Desktop", "Documents", "Downloads", "Library/Mobile Documents"].some(d => path.startsWith(home + "/" + d + "/"))
-    if (!guarded && !(await fs.stat(path).catch(() => undefined))) throw Error("文件不存在：" + path + "，未打开。")
+    if (!guarded && !(await fs.stat(path).catch(() => undefined))) throw Error("File does not exist: " + path + "; not opened.")
   }
   // A process still quitting or not answering would take the open request and hang loading it: wait at most 4 s until it
   // answers or is gone, and select a gone app again so the system starts it afresh.
@@ -324,7 +324,7 @@ var dfOpen = async (query, path, quiet) => {
   // first (its close button, else ⌘W) and wait at most 1.5 s for it to go; one that stays, as for an unsaved-changes
   // prompt, is left as it is and nothing is opened.
   // The same file: its whole name, a path ending in it, the name with its extension and more after a space, or the
-  // bare name followed by a title separator (" — 已编辑", " - Word", " | …"); "report final.docx" is another file.
+  // bare name followed by a title separator (" — Edited", " - Word", " | …"); "report final.docx" is another file.
   const mine = title => { const t = title.toLowerCase().trim()
     return [file, base].some(n => t === n || t.endsWith("/" + n) || (n !== base ? t.startsWith(n + " ") : t.startsWith(n) && /^\s+[—–|-]/.test(t.slice(n.length)))) }
   if (base && pid) for (const o of (await app.getWindows()).filter(w => w.isOnScreen && w.onCurrentSpace !== false && mine(w.title))) {
@@ -332,14 +332,14 @@ var dfOpen = async (query, path, quiet) => {
     const close = String(await w.getAccessibilityTree({ maxDepth: 1 })).match(/^\s*- \[(\d+)\] AXButton subrole=AXCloseButton(?! disabled)/m)?.[1]
     if (!(close ? await w.invoke(close) : await w.pressKey("w", ["command"])).dispatched) continue
     if (!(await dfSettle(() => app.getWindows().then(ws => !ws.some(x => x.windowId === o.windowId), () => true), 1500)))
-      return inspect("「" + name + "」里的「" + o.title.slice(0, 100) + "」没有关掉（可能在问是否保存），未强关，也没有重新打开：\n" + await dfFind(w, [], 3000)), [app, w]
+      return inspect("In 「" + name + "」, 「" + o.title.slice(0, 100) + "」 did not close (it may be asking whether to save); it was not force-closed and was not reopened:\n" + await dfFind(w, [], 3000)), [app, w]
     reopened = true
   }
   if (reopened) await steady()
   if (path !== undefined) {
     const { execFile } = await import("node:child_process")
     await new Promise((ok, no) => execFile("/usr/bin/open", [id.startsWith("/") ? "-a" : "-b", id, path], { timeout: 10000 },
-      (e, _, err) => e ? no(Error("用「" + name + "」打开 " + path + " 失败：" + (String(err).trim() || e.message).split("\n")[0])) : ok()))
+      (e, _, err) => e ? no(Error("Failed to open " + path + " with 「" + name + "」: " + (String(err).trim() || e.message).split("\n")[0])) : ok()))
   } else {
     if (!(await app.getWindows()).some(w => w.isOnScreen)) await app.show()
     await app.activate()
@@ -353,12 +353,12 @@ var dfOpen = async (query, path, quiet) => {
     return same
   }, 2000)
   const shown = win ?? wins[0]
-  if (!shown) throw Error("「" + name + "」没有出现窗口" + (base ? "，文件可能没打开" : "") + "，请截图核对。")
+  if (!shown) throw Error("「" + name + "」 did not show a window" + (base ? "; the file may not have opened" : "") + ". Verify with a screenshot.")
   ;(globalThis.dfKnown ??= {})[app.appHandle] = wins.map(w => w.windowId)
   const w = await app.getWindow(shown.windowId)
   if (quiet) return [app, w]
-  inspect("已打开「" + name + "」" + (reopened ? "，已先关掉旧窗口并重新读入文件" : "") + (base && !win ? "，但窗口标题里没有「" + base + "」，文件可能还在加载或没打开" : "") + (settled ? "" : "（窗口仍在变化）") +
-    "。返回 [应用, 窗口]，窗口 " + shown.windowId + "「" + shown.title.slice(0, 100) + "」：\n" + await dfFind(w, [], 4000))
+  inspect("Opened 「" + name + "」" + (reopened ? " (closed the old window and reloaded the file first)" : "") + (base && !win ? ", but the window title does not contain 「" + base + "」; the file may still be loading or did not open" : "") + (settled ? "" : " (the window is still changing)") +
+    ". Returning [app, window] for window " + shown.windowId + " 「" + shown.title.slice(0, 100) + "」:\n" + await dfFind(w, [], 4000))
   return [app, w]
 }
 // Top-level names are not on globalThis by themselves; a program looking there took the helpers for missing.
@@ -379,7 +379,7 @@ export function appNames(apps: readonly Known[]) {
 export type Front = { name: string, id: string, pid: number }
 
 // The request's first clause, and the installed apps it names by any name the panel read.
-const headOf = (text: string) => text.split(/[，,。；;\n]/u, 1)[0].slice(0, 120).toLowerCase()
+const headOf = (text: string) => text.split(/[,.;\n]/u, 1)[0].slice(0, 120).toLowerCase()
 export const named = (text: string, names: ReadonlyMap<string, string>) => {
   const head = headOf(text)
   return [...names].filter(([name]) => name.length > 1 && head.includes(name.toLowerCase()))
@@ -395,8 +395,8 @@ export function discover(text: string, names: ReadonlyMap<string, string>, front
   const head = headOf(text), aliases = named(text, names)
   start &&= !win
   // Generic words from the request: quoted text, codes such as order numbers, short phrases.
-  const words = [...new Set([...text.matchAll(/[“"「『‘]([^”"」』’]{1,40})[”"」』’]/gu)].map(m => m[1])
-    .concat(text.match(/[A-Za-z0-9][\w.-]{2,}/g) ?? [], text.split(/[\s，,。；;：:、！!？?“”"「」『』‘’'（）()]+|的|和|与|把|将|并|再|然后/u)
+  const words = [...new Set([...text.matchAll(/[“"‘]([^”"’]{1,40})[”"’]/gu)].map(m => m[1])
+    .concat(text.match(/[A-Za-z0-9][\w.-]{2,}/g) ?? [], text.split(/[\s,.;:!?"“”'‘’()]+|\b(?:the|an|and|or|to|in|on|for|of|with|then)\b/iu)
       .filter(w => w && w.length >= 2 && w.length <= 6)))].slice(0, 8)
   return String.raw`
 var dfFound = typeof dfDiscover === "function" ? await dfDiscover(${JSON.stringify(head)},${JSON.stringify(aliases)},${JSON.stringify(front ?? null)},${JSON.stringify(order)},${JSON.stringify(words)}${teach ? ',true' : last || start ? ',false,' + JSON.stringify(last ?? null) + (start ? ',true' : '') : ''}) : undefined
@@ -422,20 +422,20 @@ if (!cua.dfGet) { cua.dfGet = cua.getApp; cua.getApp = async (...args) => {
     w.dfFront = async () => { await w.getAccessibilityTree({ maxDepth: 1 }); await w.performAction("0", "AXRaise"); await app.activate() }
     w.drag = async (from, to, { into, ...options } = {}) => {
       if (!into || into.windowId === id) return drag(from, to, options)
-      if (!into.dfRect) throw Error("into 要传 getWindow 得到的目标窗口对象。")
+      if (!into.dfRect) throw Error("into must be the target window object returned by getWindow.")
       const size = async v => options.relative ? { width: 1000, height: 1000 } : v.getScreenshot()
       const move = async (x, y) => { await w.getAccessibilityTree({ maxDepth: 1 }); await w.performAction("0", "AXWindow.AXPosition.Set", { x, y })
         await dfSettle(async () => { const r = await w.dfRect(); return !!r && Math.abs(r.x - x) < 2 && Math.abs(r.y - y) < 2 }, 1500) }
       await into.dfFront()
       const home = await w.dfRect(), goal = await into.dfRect(), shot = await size(into)
-      if (!home || !goal || !(to[0] >= 0 && to[1] >= 0 && to[0] < shot.width && to[1] < shot.height)) throw Error("来源或目标窗口不在屏幕上，或终点不在目标窗口的截图里，没有拖动。")
+      if (!home || !goal || !(to[0] >= 0 && to[1] >= 0 && to[0] < shot.width && to[1] < shot.height)) throw Error("The source or target window is off screen, or the destination is outside the target window's screenshot; nothing was dragged.")
       const x = goal.x + to[0] * goal.width / shot.width, y = goal.y + to[1] * goal.height / shot.height
       const under = (at, start, length) => Math.min(Math.max(start, at - length + 8), at - 8)
       const left = under(x, home.x, home.width), top = under(y, home.y, home.height), moved = left !== home.x || top !== home.y
       if (moved) await move(left, top)
       const now = await w.dfRect(), own = await size(w)
       const out = await drag(from, [Math.round((x - now.x) * own.width / now.width), Math.round((y - now.y) * own.height / now.height)], options).finally(() => pause(700).then(() => moved && move(home.x, home.y)).catch(() => {}))
-      await into.getScreenshot().then(shot => inspect("拖放后的目标窗口：", shot), () => {})
+      await into.getScreenshot().then(shot => inspect("Target window after the drop:", shot), () => {})
       return out
     }
     return w

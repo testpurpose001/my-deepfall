@@ -65,7 +65,7 @@ final class AutoUpdate: NSObject, ObservableObject, SPUUpdaterDelegate, SPUStand
         app.say(AutoUpdate.line, seconds: 0)
         return await withCheckedContinuation { waiting = $0 }
     }
-    static let line = "手上这件做完我就自动升级。不想等的话，点菜单栏图标选「先不升级」"
+    static let line = "I'll update automatically once this task is finished. Don't want to wait? Click the menu bar icon and choose “Not Now.”"
     // Only the wait can be skipped from the tray menu.
     var waits: Bool { waiting != nil }
     // Called on each render of the panel: the first quiet moment installs.
@@ -74,7 +74,7 @@ final class AutoUpdate: NSObject, ObservableObject, SPUUpdaterDelegate, SPUStand
     // mark the version skipped (SPUUserDriver.h; SPUCoreBasedUpdateDriver.m cancelUpdate);
     // .dismiss would still install it when the app quits.
     func cancel() {
-        app.say("好，这次先不升级。想升级了，去设置里点「检查更新」", seconds: 5)
+        app.say("Okay, not updating now. When you're ready, click “Check for updates” in Settings.", seconds: 5)
         finish(.skip)
     }
     // Taken and cleared before it resumes; handed to Sparkle, the hold stays.

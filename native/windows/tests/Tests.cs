@@ -75,7 +75,7 @@ public class CoreTests
     [Fact]
     public void OneLinePerMessage()
     {
-        var line = Lines.Encode(new { action = "submit", text = "第一行\n第二行" });
+        var line = Lines.Encode(new { action = "submit", text = "First line\nSecond line" });
         Assert.EndsWith("\n", line);
         Assert.Equal(1, line.Count(c => c == '\n'));
         Assert.Equal("status", (string?)Lines.Decode("{\"type\":\"status\",\"phase\":\"active\"}")!["type"]);
@@ -91,7 +91,7 @@ public class CoreTests
     {
         Assert.True(Target.Matches("WPS Office", "wps", "wps.exe", @"C:\Program Files\WPS\wps.exe", "wps office"));
         Assert.True(Target.Matches(@"C:\Windows\notepad.exe", "notepad", null, @"c:\windows\NOTEPAD.EXE"));
-        Assert.False(Target.Matches("记事本", "chrome", "chrome.exe", null, "Google Chrome"));
+        Assert.False(Target.Matches("Notepad", "chrome", "chrome.exe", null, "Google Chrome"));
         Assert.False(Target.Matches(null, "notepad"));
     }
 

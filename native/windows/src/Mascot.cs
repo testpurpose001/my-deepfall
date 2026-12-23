@@ -1,4 +1,4 @@
-// 桌宠 on Windows: the pet's own small window that the panel opens beside. The capsule look creates none of this: no
+// Desktop pet on Windows: the pet's own small window that the panel opens beside. The capsule look creates none of this: no
 // window, no picture read, no timer. One action's PNG grid is held at a time and cut frame by frame; the pet never
 // takes the foreground, and while a task runs (DSH clicks with SendInput) it lets every click through, fading only over
 // the window being worked in. What plays is decided as on the Mac (native/Mascot.swift), action for action.
@@ -58,11 +58,11 @@ namespace Deepfall
         public Mascot(string dir, Skin skin, PetPlace place, Func<bool> motion, Func<bool> held, ContextMenu menu, double zoom = 1)
         {
             (Dir, this.skin, this.place, this.motion, this.held, this.zoom) = (dir, skin, place, motion, held, zoom);
-            Title = "Deepfall 桌宠"; Width = Math.Round(skin.Width * zoom); Height = Math.Round(skin.Height * zoom); ContextMenu = menu;
+            Title = "Deepfall Pet"; Width = Math.Round(skin.Width * zoom); Height = Math.Round(skin.Height * zoom); ContextMenu = menu;
             WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
             Topmost = true; ShowInTaskbar = false; ShowActivated = false;
             RenderOptions.SetBitmapScalingMode(pic, BitmapScalingMode.HighQuality);
-            AutomationProperties.SetName(this, "Deepfall 桌宠，点一下输入指令");
+            AutomationProperties.SetName(this, "Deepfall desktop pet. Click to type a command.");
             Content = pic;
             pic.RenderTransform = new TransformGroup { Children = { flip, turn } };
             // The tray icon's way: the pet takes the foreground for its menu, so Esc or a click anywhere else closes it.
@@ -419,7 +419,7 @@ namespace Deepfall
             using var f = File.OpenRead(c.File);
             var b = new PngBitmapDecoder(f, BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.None).Frames[0];
             var (x, y, w, h) = c.Cell(c.Count - 1);
-            if (b.PixelWidth < x + w || b.PixelHeight < y + h) throw new Refusal("网格比图片大");
+            if (b.PixelWidth < x + w || b.PixelHeight < y + h) throw new Refusal("The grid is larger than the image.");
             var pixels = new byte[b.PixelWidth * b.PixelHeight * 4];
             new FormatConvertedBitmap(b, PixelFormats.Pbgra32, null, 0).CopyPixels(pixels, b.PixelWidth * 4, 0);
             var grid = BitmapSource.Create(b.PixelWidth, b.PixelHeight, b.DpiX, b.DpiY, PixelFormats.Pbgra32, null, pixels, b.PixelWidth * 4);
@@ -439,8 +439,8 @@ namespace Deepfall
         {
             BitmapSource sheet;
             try { using var f = File.OpenRead(path); sheet = BitmapDecoder.Create(f, BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.OnLoad).Frames[0]; }
-            catch (Exception e) when (!(e is Refusal)) { throw new Refusal("这台电脑读不了这个图集：WebP 图集要先装微软商店的「WebP 图像扩展」，或换成 PNG"); }
-            if (sheet.PixelWidth != 1536 || sheet.PixelHeight != tall) throw new Refusal("pet.json 的图集应为 1536×" + tall);
+            catch (Exception e) when (!(e is Refusal)) { throw new Refusal("This PC cannot read the sprite sheet. Install Microsoft's \"WebP Image Extensions\" from the Microsoft Store to use WebP sprite sheets, or convert the sheet to PNG."); }
+            if (sheet.PixelWidth != 1536 || sheet.PixelHeight != tall) throw new Refusal("The sprite sheet in pet.json must be 1536×" + tall + " pixels.");
             foreach (var (act, row, ms) in Shelf.Classic)
             {
                 var png = new PngBitmapEncoder();

@@ -59,8 +59,8 @@ final class Setup: ObservableObject {
     @Published var frame: Frame = UserDefaults.standard.bool(forKey: "frame.ok") ? .ok : .none
     var frameNote: String? {
         switch frame {
-        case .asking: return "系统如果再弹出询问，点一下「允许」，以后干活就不再问啦"
-        case .failed: return "还没看到画面：屏上要有一个别的窗口（比如系统设置），系统再问时点「允许」，重开本页会再试一次"
+        case .asking: return "If macOS asks again, click “Allow,” and it won't need to ask again when it's working."
+        case .failed: return "No screen image yet. Keep another window on screen (System Settings, for example). When macOS asks again, click “Allow.” Reopening this page will try again."
         default: return nil
         }
     }
@@ -103,7 +103,7 @@ final class Setup: ObservableObject {
         guard !bridged, job == nil, install != .done else { return }
         let res = Bundle.main.resourceURL!
         guard let script = Bundle.main.path(forResource: "install", ofType: "sh") else {
-            install = .failed("安装包不完整，请重新下载 Deepfall。"); installed(false); return
+            install = .failed("The installer package is incomplete. Download Deepfall again."); installed(false); return
         }
         var args = [script, "--from-app"]
         if let tgz = (try? FileManager.default.contentsOfDirectory(atPath: res.path))?.first(where: { $0.hasPrefix("dsh-flash-control-") && $0.hasSuffix(".tgz") }) {
@@ -140,22 +140,22 @@ final class Setup: ObservableObject {
                 guard let self else { return }
                 self.job = nil
                 self.clock?.invalidate()
-                self.install = p.terminationStatus == 0 ? .done : .failed(last.isEmpty ? "没装成，点“重试”再来一次。" : last)
+                self.install = p.terminationStatus == 0 ? .done : .failed(last.isEmpty ? "Installation failed. Click “Retry” to try again." : last)
                 self.installed(p.terminationStatus == 0)
             }
         }
         install = .running
         progress = 0.02
-        step = "准备安装"
+        step = "Preparing to install"
         elapsed = 0
         clock?.invalidate()
         clock = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.elapsed += 1 }
         job = p
-        if (try? p.run()) == nil { job = nil; clock?.invalidate(); install = .failed("无法启动安装程序。"); installed(false) }
+        if (try? p.run()) == nil { job = nil; clock?.invalidate(); install = .failed("Couldn't launch the installer."); installed(false) }
     }
     // The running step with the time it has taken; past a minute, a word about slow networks.
     var stepLine: String {
-        step + "（\(Int(progress * 100))%，已用 \(elapsed) 秒）" + (elapsed > 60 ? "\n网速慢时可能要几分钟，别关窗口" : "")
+        step + " (\(Int(progress * 100))%, \(elapsed)s elapsed)" + (elapsed > 60 ? "\nOn a slow connection this can take a few minutes. Keep this window open." : "")
     }
     private func parse(_ line: String, _ last: inout String) {
         let parts = line.split(separator: ":", maxSplits: 2).map(String.init)
@@ -199,7 +199,7 @@ final class Setup: ObservableObject {
     func verify(_ text: String) {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard value.range(of: "^[A-Za-z0-9_.-]{16,200}$", options: .regularExpression) != nil else {
-            key = .rejected("这不像 DeepSeek API Key，请完整复制后再粘贴。"); return
+            key = .rejected("That doesn't look like a DeepSeek API key. Copy the entire key and paste it again."); return
         }
         key = .checking
         var request = URLRequest(url: URL(string: "https://api.deepseek.com/models")!, timeoutInterval: 12)
@@ -212,10 +212,10 @@ final class Setup: ObservableObject {
                 case 200, 402, 429:
                     let saved = Setup.run("/usr/bin/security", ["-i"],
                         input: "add-generic-password -U -a Deepfall -s \(Setup.service) -w \"\(value)\"\n") == 0
-                    self.key = saved ? .saved : .rejected("钥匙串没有保存成功，请再试一次。")
+                    self.key = saved ? .saved : .rejected("Keychain couldn't save the key. Please try again.")
                     if saved { self.account = "key" }
-                case 401, 403: self.key = .rejected("DeepSeek 拒绝了这个 Key，请检查是否复制完整或已被删除。")
-                default: self.key = .rejected("连不上 DeepSeek，请检查网络后重试。")
+                case 401, 403: self.key = .rejected("DeepSeek rejected this key. Check that you copied it completely and that it hasn't been deleted.")
+                default: self.key = .rejected("Couldn't reach DeepSeek. Check your network connection and try again.")
                 }
             }
         }.resume()
@@ -244,9 +244,9 @@ final class Setup: ObservableObject {
     // Access from 27, and from 27.3 possibly the per-app System & App Protection Override.
     static let controlHint: String = {
         let v = ProcessInfo.processInfo.operatingSystemVersion
-        if v.majorVersion < 27 { return "在「辅助功能」列表里打开 DSH Computer Use。" }
-        if v.majorVersion == 27, v.minorVersion < 3 { return "在「设备控制和数据访问」里打开 DSH Computer Use。" }
-        return "系统可能打开「系统与 App 保护覆盖」：找到 DSH Computer Use，按需选择允许控制的应用；屏幕录制需另开。也可手动前往「系统设置 → 隐私与安全性」。"
+        if v.majorVersion < 27 { return "Turn on DSH Computer Use in the Accessibility list." }
+        if v.majorVersion == 27, v.minorVersion < 3 { return "Turn on DSH Computer Use in Device Control and Data Access." }
+        return "macOS may open System & App Protection Overrides: find DSH Computer Use and choose which apps it may control; Screen Recording must be enabled separately. You can also open System Settings → Privacy & Security manually."
     }()
     func open(_ pane: String) {
         if pane == "Privacy_Microphone", microphone == .notDetermined {
@@ -290,12 +290,12 @@ final class Setup: ObservableObject {
         let main = NSMenu(), appItem = NSMenuItem(), editItem = NSMenuItem()
         appItem.submenu = NSMenu()
         // Reaches the panel's openSettings through the responder chain; disabled where there is none.
-        appItem.submenu?.addItem(withTitle: "设置…", action: #selector(Deepfall.openSettings), keyEquivalent: ",")
-        appItem.submenu?.addItem(withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        let edit = NSMenu(title: "编辑")
-        for (title, action, key) in [("撤销", Selector(("undo:")), "z"), ("重做", Selector(("redo:")), "Z"),
-                                     ("剪切", #selector(NSText.cut(_:)), "x"), ("复制", #selector(NSText.copy(_:)), "c"),
-                                     ("粘贴", #selector(NSText.paste(_:)), "v"), ("全选", #selector(NSText.selectAll(_:)), "a")] {
+        appItem.submenu?.addItem(withTitle: "Settings…", action: #selector(Deepfall.openSettings), keyEquivalent: ",")
+        appItem.submenu?.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let edit = NSMenu(title: "Edit")
+        for (title, action, key) in [("Undo", Selector(("undo:")), "z"), ("Redo", Selector(("redo:")), "Z"),
+                                     ("Cut", #selector(NSText.cut(_:)), "x"), ("Copy", #selector(NSText.copy(_:)), "c"),
+                                     ("Paste", #selector(NSText.paste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")] {
             edit.addItem(withTitle: title, action: action, keyEquivalent: key)
         }
         editItem.submenu = edit

@@ -47,7 +47,7 @@ test('Windows read-back reuses the selected app object; the Mac keeps its pid se
   const w = win.refresh('Notepad', 'h1', 'w1', false, 0)
   assert.match(w, /globalThis\.dfApps\?\.\[appHandle\]/)
   assert.doesNotMatch(w, /a\.isRunning && a\.pid/)
-  assert.doesNotMatch(w, /目标应用已退出运行/)
+  assert.doesNotMatch(w, /The target app has quit/)
   const mac = await load('control', 'darwin')
   const m = mac.refresh('Notepad', 'h1', 'w1', false, 0)
   assert.match(m, /cua\.getApp\(String\(alive\[0\]\.pid\)\)/)
@@ -71,7 +71,7 @@ test('The block list matches a picked Windows app by its id and name, also in Po
   await list.add('WPS Office', exe)
   assert.ok(list.check({ method: 'getApp', params: { selector: exe } }))
   assert.ok(list.blocked({ name: 'wps office' }))
-  assert.equal(list.blocked({ name: '记事本' }), undefined)
+  assert.equal(list.blocked({ name: 'Notepad' }), undefined)
   assert.ok(list.mentioned(`Start-Process "${exe}"`))
   assert.equal(list.mentioned('Get-ChildItem C:\\Users'), undefined)
   assert.ok(list.mentioned('Start-Process app.deepfall.panel'))
@@ -86,16 +86,16 @@ test('The block list matches a picked Windows app by its id and name, also in Po
 test('Settings find keeps DSH apps named displayName (Windows) or name (Mac), and the pick can be added and removed', async () => {
   const { installBlocklist, pickApps } = await load('blocklist', 'win32')
   const exe = 'C:\\Windows\\System32\\calc.exe'
-  const found = pickApps([{ id: exe, displayName: '计算器', identity: null, isRunning: false }, { id: 'com.apple.calculator', name: 'Calculator' },
+  const found = pickApps([{ id: exe, displayName: 'Calculator', identity: null, isRunning: false }, { id: 'com.apple.calculator', name: 'Calculator' },
     { id: 'x' }, { displayName: 'no id' }, null, 'calc'])
-  assert.deepEqual(found, [{ id: exe, name: '计算器' }, { id: 'com.apple.calculator', name: 'Calculator' }])
+  assert.deepEqual(found, [{ id: exe, name: 'Calculator' }, { id: 'com.apple.calculator', name: 'Calculator' }])
   assert.deepEqual(pickApps(undefined), [])
   assert.equal(pickApps(Array.from({ length: 80 }, (_, i) => ({ id: `a${i}`, displayName: `A${i}` }))).length, 50)
   const list = installBlocklist(ctx(), () => [], () => {})
   await list.ready
   await list.add(found[0].name, found[0].id)
   assert.ok(list.check({ method: 'getApp', params: { selector: exe } }))
-  assert.ok(list.blocked({ name: '计算器' }))
+  assert.ok(list.blocked({ name: 'Calculator' }))
   await list.remove(found[0].id)
   assert.equal(list.check({ method: 'getApp', params: { selector: exe } }), undefined)
   assert.deepEqual(list.list(), [])
@@ -110,10 +110,10 @@ test('A block list change, and only a real one, gives the list a new identity fo
     await list.ready
     const opened = list.list()
     assert.equal(list.list(), opened)
-    await list.add('计算器', 'calc.exe')
+    await list.add('Calculator', 'calc.exe')
     const added = list.list()
     assert.notEqual(added, opened)
-    await list.add('计算器', 'calc.exe')
+    await list.add('Calculator', 'calc.exe')
     assert.equal(list.list(), added)
     await list.remove('calc.exe')
     assert.notEqual(list.list(), added)
@@ -132,9 +132,9 @@ test('Every request Deepfall sends straight to the CUA helper passes the real na
   const sent = []
   const admit = (method, params) => { for (const ok of checks) assert.ok(ok({ id: String(sent.length), method, params }), method + ' ' + JSON.stringify(ok.errors)) }
   const { findAppsParams } = await load('blocklist', 'win32')
-  for (const q of ['计算器', '  ', undefined]) admit('findApps', findAppsParams(q))
-  assert.deepEqual(findAppsParams(' 记事本 '), { query: '记事本', maxAppMatches: 50 })
-  assert.equal(checks[0]({ id: '0', method: 'findApps', params: { query: '记事本' } }), false)
+  for (const q of ['Calculator', '  ', undefined]) admit('findApps', findAppsParams(q))
+  assert.deepEqual(findAppsParams('  Notepad '), { query: 'Notepad', maxAppMatches: 50 })
+  assert.equal(checks[0]({ id: '0', method: 'findApps', params: { query: 'Notepad' } }), false)
   const { probeFrame } = await load('frame', 'win32')
   const replies = { listApps: [{ pid: 42, name: 'Notepad' }], getApp: { appHandle: 'h1' },
     listWindows: [{ windowId: 'w1', isOnScreen: true, bounds: { width: 800, height: 600 } }], screenshot: { data: 'x' } }
@@ -157,8 +157,8 @@ test('Voice on Windows reads only the agreed folder and never runs getconf', asy
   const path = join(data, 'tmp-voice', `deepfall-voice-${randomUUID()}.wav`)
   writeFileSync(path, Buffer.concat([header, pcm]))
   let got
-  const speech = { resolve: x => x, transcribe: async ({ audio }) => { got = audio; return { text: ' 打开记事本 ' } } }
-  assert.deepEqual(await hear(speech, path, new AbortController().signal), { text: '打开记事本' })
+  const speech = { resolve: x => x, transcribe: async ({ audio }) => { got = audio; return { text: ' Open Notepad ' } } }
+  assert.deepEqual(await hear(speech, path, new AbortController().signal), { text: 'Open Notepad' })
   assert.equal(got.length, 44 + pcm.length)
   assert.equal(existsSync(path), false)
   const outside = join(tmpdir(), `deepfall-voice-${randomUUID()}.wav`)
@@ -187,10 +187,10 @@ test('Windows panel pipe: one JSON line per message, split writes joined, close 
   const panel = installPanel(ctx(), async m => { got.push(m) }, async () => { ended = true })
   await new Promise(r => { const t = setInterval(() => { if (side) { clearInterval(t); r() } }, 10) })
   side.write('{"action":"submit","te')
-  side.write('xt":"打开记事本"}\n{"action":"stop"}\nnot json\n')
+  side.write('xt":"Open Notepad"}\n{"action":"stop"}\nnot json\n')
   panel.send({ type: 'status', phase: 'active' })
   await new Promise(r => setTimeout(r, 100))
-  assert.deepEqual(got, [{ action: 'submit', text: '打开记事本' }, { action: 'stop' }])
+  assert.deepEqual(got, [{ action: 'submit', text: 'Open Notepad' }, { action: 'stop' }])
   assert.deepEqual(lines.map(l => JSON.parse(l)), [{ type: 'status', phase: 'active' }])
   assert.equal(await panel.scan('x.png', new AbortController().signal, 800), undefined)
   side.end()
@@ -210,7 +210,7 @@ async function helperRun(platform, code, { running = [], pids = platform === 'da
   const { winHelpers } = await load('win', 'win32')
   const log = [], up = new Set(running)
   const row = id => ({ id, displayName: id.split('.').pop(), isRunning: up.has(id), ...pids && up.has(id) ? { pid: 100 + id.length } : {} })
-  const win = { getAccessibilityTree: async () => '- AXWindow "t"\n  - [3] AXButton "个人收藏"', getScreenshot: async () => 'shot' }
+  const win = { getAccessibilityTree: async () => '- AXWindow "t"\n  - [3] AXButton "Favorites"', getScreenshot: async () => 'shot' }
   const app = id => ({ appHandle: 'h-' + id, activate: async () => { log.push('activate:' + id); return { dispatched: true } }, show: async () => { log.push('show') },
     getWindows: async () => [{ windowId: 'w1', title: id, bounds: { x: 0, y: 0, width: 900, height: 700 }, isOnScreen: true, onCurrentSpace: true }],
     getWindow: async () => win, getAccessibilityTree: async () => '- AXApplication' })
@@ -258,22 +258,22 @@ test('#574 explicit open: dfOpen brings the app forward itself, once, whether it
 
 test('#574 warm follow-up: a line naming no app reads the last line\'s app, never a stopped app it names', async () => {
   const { discover } = await load('desktop', 'darwin')
-  const names = new Map([['照片', 'com.apple.Photos'], ['计算器', 'com.apple.calculator']])
-  const front = { name: '访达', id: 'com.apple.finder', pid: 1 }
-  const warm = await helperRun('darwin', discover('切换到个人收藏', names, front, [], false, 'com.apple.Photos'), { running: ['com.apple.Photos'] })
+  const names = new Map([['Photos', 'com.apple.Photos'], ['Calculator', 'com.apple.calculator']])
+  const front = { name: 'Finder', id: 'com.apple.finder', pid: 1 }
+  const warm = await helperRun('darwin', discover('Switch to Favorites', names, front, [], false, 'com.apple.Photos'), { running: ['com.apple.Photos'] })
   assert.ok(warm.log.includes('getApp:116'), warm.log.join(' '))
-  assert.match(warm.out, /dfApp = 应用「Photos」的对象/)
+  assert.match(warm.out, /dfApp = the app object for 「Photos」/)
   // The same line in a fresh session (no last app) leaves the target to Flash, as before.
-  const cold = await helperRun('darwin', discover('切换到个人收藏', names, front, []), { running: ['com.apple.Photos'] })
+  const cold = await helperRun('darwin', discover('Switch to Favorites', names, front, []), { running: ['com.apple.Photos'] })
   assert.ok(!cold.log.some(l => l.startsWith('getApp')))
   // The last app has quit: nothing is read.
-  const quit = await helperRun('darwin', discover('切换到个人收藏', names, front, [], false, 'com.apple.Photos'))
+  const quit = await helperRun('darwin', discover('Switch to Favorites', names, front, [], false, 'com.apple.Photos'))
   assert.ok(!quit.log.some(l => l.startsWith('getApp')))
   // A named app that is not running is still not a reason to read the last one.
-  const named = await helperRun('darwin', discover('打开计算器算一下', names, front, [], false, 'com.apple.Photos'), { running: ['com.apple.Photos'] })
+  const named = await helperRun('darwin', discover('Open Calculator to do some math', names, front, [], false, 'com.apple.Photos'), { running: ['com.apple.Photos'] })
   assert.ok(!named.log.some(l => l.startsWith('getApp')))
   // First lines generate the same program as before.
-  assert.doesNotMatch(discover('切换到个人收藏', names, front, []), /,false,/)
+  assert.doesNotMatch(discover('Switch to Favorites', names, front, []), /,false,/)
   Object.defineProperty(process, 'platform', { value: real })
 })
 
@@ -285,11 +285,11 @@ async function session(platform, { blocked = () => undefined, effort = 'off', te
     effect() {}, emit() {}, logger: { warn() {}, info() {} } }
   const sel = { provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: effort }
   const agent = { status: 'idle', inbox: { nextTurn: [], nextStep: [] }, model: { current: () => sel }, session: { id: 's1' }, followup() {}, cancel() {} }
-  const names = new Map([['照片', 'com.apple.Photos'], ['备忘录', 'com.apple.Notes']])
-  const known = [{ id: 'com.apple.Photos', name: '照片', aliases: [] }, { id: 'com.apple.Notes', name: '备忘录', aliases: [] }]
+  const names = new Map([['Photos', 'com.apple.Photos'], ['Notes', 'com.apple.Notes']])
+  const known = [{ id: 'com.apple.Photos', name: 'Photos', aliases: [] }, { id: 'com.apple.Notes', name: 'Notes', aliases: [] }]
   const bl = { blocked, record() {}, check: () => undefined, selector: () => undefined }
   const sent = [], traces = []
-  const ctl = installControl(fctx, () => names, () => known, () => ({ frontmost: { name: '照片', id: 'com.apple.Photos', pid: 77 }, order: [] }),
+  const ctl = installControl(fctx, () => names, () => known, () => ({ frontmost: { name: 'Photos', id: 'com.apple.Photos', pid: 77 }, order: [] }),
     async () => undefined, bl, (_, view, reply, kind) => sent.push({ phase: view.phase, reply, kind }), { write: async () => '', restore() {} }, (_, t) => traces.push(t))
   await ctl.command(agent, 'start', teach ? 'teach' : undefined)
   const messages = []
@@ -302,7 +302,7 @@ async function session(platform, { blocked = () => undefined, effort = 'off', te
     await on['agent/pre-step'][0]({ agent, signal, messages, turn: n, step: 1, modelSelection: sel }, async () => ({ kind: 'reject' }))
     const view = ctl.status(agent)
     let code
-    if (view.detail !== 'Flash 正在处理当前指令。') for await (const c of on['llm/stream'][0]({ sessionId: 's1', signal, ...sel, messages: [] }, () => [][Symbol.iterator]()))
+    if (view.detail !== 'Flash is working on the current instruction.') for await (const c of on['llm/stream'][0]({ sessionId: 's1', signal, ...sel, messages: [] }, () => [][Symbol.iterator]()))
       if (c.type === 'tool-call-delta') code = JSON.parse(c.argumentsDelta).code
     return { detail: view.detail, code }
   }
@@ -323,32 +323,32 @@ async function session(platform, { blocked = () => undefined, effort = 'off', te
   const result = (name, res) => { for (const f of on['tools/result']) f({ agent, toolStep: step.toolStep, name }, res) }
   return { line, ops, end, ctl, agent, on, sent, traces, exec, result }
 }
-const opened = [['getApp', { selector: 'com.apple.Photos' }, { appHandle: 'h1', bundleId: 'com.apple.Photos', name: '照片', running: true }], ['activate', { appHandle: 'h1' }, { dispatched: true }]]
+const opened = [['getApp', { selector: 'com.apple.Photos' }, { appHandle: 'h1', bundleId: 'com.apple.Photos', name: 'Photos', running: true }], ['activate', { appHandle: 'h1' }, { dispatched: true }]]
 
 test('#574 later lines: the open shortcut and the warm read of the last app, Mac; Windows keeps the warm target', async () => {
   const mac = await session('darwin')
-  const first = await mac.line('打开照片')
-  assert.equal(first.detail, '本机正在处理明确指令。')
+  const first = await mac.line('Open Photos')
+  assert.equal(first.detail, 'Handling the explicit instruction locally.')
   assert.equal(first.code, 'var [dfApp, dfWin] = await dfOpen("com.apple.Photos")\n')
   mac.ops(...opened); mac.end()
   assert.equal(mac.ctl.status(mac.agent).target, 'com.apple.Photos')
-  const second = await mac.line('切换到个人收藏')
-  assert.equal(second.detail, '正在读取目标窗口。')
-  assert.match(second.code, /dfDiscover\("切换到个人收藏",\[\],.*,false,"com\.apple\.Photos"\)/)
+  const second = await mac.line('Switch to Favorites')
+  assert.equal(second.detail, 'Reading the target window.')
+  assert.match(second.code, /dfDiscover\("switch to favorites",\[\],.*,false,"com\.apple\.Photos"\)/)
   mac.end()
-  const third = await mac.line('打开备忘录')
-  assert.equal(third.detail, '本机正在处理明确指令。')
+  const third = await mac.line('Open Notes')
+  assert.equal(third.detail, 'Handling the explicit instruction locally.')
   assert.match(third.code, /dfOpen\("com\.apple\.Notes"\)/)
   // The last app quits: the next short line goes to Flash as in a fresh session.
-  mac.ops(['listApps', {}, [{ id: 'com.apple.Notes', name: '备忘录', isRunning: true, pid: 9 }]]); mac.end()
+  mac.ops(['listApps', {}, [{ id: 'com.apple.Notes', name: 'Notes', isRunning: true, pid: 9 }]]); mac.end()
   assert.equal(mac.ctl.status(mac.agent).target, undefined)
-  assert.equal((await mac.line('切换到个人收藏')).detail, 'Flash 正在处理当前指令。')
+  assert.equal((await mac.line('Switch to Favorites')).detail, 'Flash is working on the current instruction.')
   // A new conversation starts with no warm target.
   for (const f of mac.on['agent/disposed']) f({ agent: mac.agent })
   await mac.ctl.command(mac.agent, 'start')
   assert.equal(mac.ctl.status(mac.agent).target, undefined)
   const win = await session('win32')
-  assert.equal((await win.line('打开照片')).detail, 'Flash 正在处理当前指令。')
+  assert.equal((await win.line('Open Photos')).detail, 'Flash is working on the current instruction.')
   win.ops(...opened); win.end()
   assert.equal(win.ctl.status(win.agent).target, 'com.apple.Photos')
   Object.defineProperty(process, 'platform', { value: real })
@@ -357,13 +357,13 @@ test('#574 later lines: the open shortcut and the warm read of the last app, Mac
 test('#577 the pet cheers once a task that used the desktop ends well, not for a failure or a plain chat', async () => {
   for (const platform of ['darwin', 'win32']) {
     const c = await session(platform)
-    await c.line('打开计算器算 23 乘以 47')
-    c.ops(...opened); c.end('23 乘以 47 等于 1081，已经在计算器里算好了。')
+    await c.line('Calculate 23 times 47 in Calculator')
+    c.ops(...opened); c.end('23 times 47 is 1,081; I have already worked it out in Calculator.')
     assert.equal(c.sent.at(-1).kind, 'cheer', platform)
-    await c.line('今天星期几')
-    c.end('今天星期日。')
+    await c.line('What day is it today?')
+    c.end('Today is Sunday.')
     assert.equal(c.sent.at(-1).kind, undefined, platform)
-    await c.line('打开计算器算 5 加 6')
+    await c.line('Calculate 5 plus 6 in Calculator')
     c.ops(...opened); c.end('', 'error')
     assert.equal(c.sent.at(-1).kind, 'error', platform)
   }
@@ -383,60 +383,60 @@ test('#574 owner setting: 300 ms of keyboard quiet before activate, for the Mac 
 const startArg = /,false,(?:null|"[^"]*"),true\) : undefined/
 test('#586 one step: a short line naming one stopped app opens it once, reads its window and keeps it warm', async () => {
   const { discover } = await load('desktop', 'darwin')
-  const names = new Map([['照片', 'com.apple.Photos'], ['计算器', 'com.apple.calculator']])
-  const front = { name: '访达', id: 'com.apple.finder', pid: 1 }
-  const r = await helperRun('darwin', discover('计算器算 3 加 5', names, front, [], false, undefined, true) + 'inspect(dfApp?.appHandle, dfWin === undefined)')
+  const names = new Map([['Photos', 'com.apple.Photos'], ['Calculator', 'com.apple.calculator']])
+  const front = { name: 'Finder', id: 'com.apple.finder', pid: 1 }
+  const r = await helperRun('darwin', discover('Calculate 3 plus 5 in Calculator', names, front, [], false, undefined, true) + 'inspect(dfApp?.appHandle, dfWin === undefined)')
   console.log(r.log, r.out)
   assert.deepEqual(r.log.filter(l => /^(getApp|activate|show)/.test(l)), ['getApp:com.apple.calculator', 'activate:com.apple.calculator', 'getApp:120'])
-  assert.match(r.out, /dfApp = 应用「calculator」的对象，dfWin = 窗口 w1 的对象/)
-  assert.match(r.out, /现场已就绪/)
-  assert.doesNotMatch(r.out, /已打开「/)
+  assert.match(r.out, /dfApp = the app object for 「calculator」, dfWin = the object for window w1/)
+  assert.match(r.out, /Ready: dfApp and dfWin are directly callable/)
+  assert.doesNotMatch(r.out, /Opened 「/)
   assert.match(r.out, /h-com\.apple\.calculator false$/)
   // Already running: read as before, no second start or activation.
-  const warm = await helperRun('darwin', discover('计算器算 3 加 5', names, front, [], false, undefined, true), { running: ['com.apple.calculator'] })
+  const warm = await helperRun('darwin', discover('Calculate 3 plus 5 in Calculator', names, front, [], false, undefined, true), { running: ['com.apple.calculator'] })
   assert.deepEqual(warm.log.filter(l => /^(getApp|activate)/.test(l)), ['getApp:120'])
   // Without the host's start, or naming two apps, a stopped app is still left to Flash.
-  for (const code of [discover('计算器算 3 加 5', names, front, []), discover('计算器和照片', names, front, [], false, undefined, true)]) {
+  for (const code of [discover('Calculate 3 plus 5 in Calculator', names, front, []), discover('Calculator and Photos', names, front, [], false, undefined, true)]) {
     const left = await helperRun('darwin', code)
     assert.ok(!left.log.some(l => /^(getApp|activate)/.test(l)), left.log.join(' '))
   }
   // Windows lists no pids: never started there (and its host takes no opening read at all, below).
-  const winRun = await helperRun('win32', (await load('desktop', 'win32')).discover('计算器算 3 加 5', names, front, [], false, undefined, true))
+  const winRun = await helperRun('win32', (await load('desktop', 'win32')).discover('Calculate 3 plus 5 in Calculator', names, front, [], false, undefined, true))
   assert.ok(!winRun.log.some(l => /^(getApp|activate)/.test(l)), winRun.log.join(' '))
   // The host: a short line naming one app takes the opening read with start; the app's activation is the warm target.
   const mac = await session('darwin')
-  const first = await mac.line('备忘录记一下买牛奶')
-  assert.equal(first.detail, '正在读取目标窗口。')
-  assert.match(first.code, /dfDiscover\("备忘录记一下买牛奶",\[\["备忘录","com\.apple\.Notes"\]\],/)
+  const first = await mac.line('Open Notes and take a note: buy milk')
+  assert.equal(first.detail, 'Reading the target window.')
+  assert.match(first.code, /dfDiscover\("open notes and take a note: buy milk",\[\["Notes","com\.apple\.Notes"\]\],/)
   assert.match(first.code, startArg)
-  mac.ops(['getApp', { selector: 'com.apple.Notes' }, { appHandle: 'h2', bundleId: 'com.apple.Notes', name: '备忘录', running: true }], ['activate', { appHandle: 'h2' }, { dispatched: true }])
+  mac.ops(['getApp', { selector: 'com.apple.Notes' }, { appHandle: 'h2', bundleId: 'com.apple.Notes', name: 'Notes', running: true }], ['activate', { appHandle: 'h2' }, { dispatched: true }])
   mac.end()
   assert.equal(mac.ctl.status(mac.agent).target, 'com.apple.Notes')
   const winHost = await session('win32')
-  assert.equal((await winHost.line('备忘录记一下买牛奶')).detail, 'Flash 正在处理当前指令。')
+  assert.equal((await winHost.line('Open Notes and take a note: buy milk')).detail, 'Flash is working on the current instruction.')
   Object.defineProperty(process, 'platform', { value: real })
 })
 
 test('#586 never started: a question, a denial, a choice, a blocked app, thinking on or teaching', async () => {
   const mac = await session('darwin')
-  for (const text of ['备忘录里有几条？', '备忘录先别动', '备忘录或者提醒事项', '在备忘录里不要输入']) {
+  for (const text of ['How many notes are in Notes?', "Don't touch Notes.", 'Notes or Reminders.', "Don't type anything in Notes."]) {
     // Still the read-only opening read of a running Notes; only the start is withheld.
     const r = await mac.line(text)
-    assert.equal(r.detail, '正在读取目标窗口。', text)
+    assert.equal(r.detail, 'Reading the target window.', text)
     assert.doesNotMatch(r.code, startArg, text)
     mac.end()
   }
   // Two apps named: no sole app, so a short line still goes to Flash.
-  assert.equal((await mac.line('照片和备忘录')).detail, 'Flash 正在处理当前指令。')
+  assert.equal((await mac.line('Photos and Notes')).detail, 'Flash is working on the current instruction.')
   mac.end()
-  const blocked = await session('darwin', { blocked: app => app.id === 'com.apple.Notes' ? { name: '备忘录', id: 'com.apple.Notes' } : undefined })
-  const b = await blocked.line('备忘录记一下买牛奶')
+  const blocked = await session('darwin', { blocked: app => app.id === 'com.apple.Notes' ? { name: 'Notes', id: 'com.apple.Notes' } : undefined })
+  const b = await blocked.line('Open Notes and take a note: buy milk')
   assert.match(b.code, /dfDiscover\(/)
   assert.doesNotMatch(b.code, startArg)
   const thinking = await session('darwin', { effort: 'high' })
-  assert.equal((await thinking.line('备忘录记一下买牛奶')).detail, 'Flash 正在处理当前指令。')
+  assert.equal((await thinking.line('Open Notes and take a note: buy milk')).detail, 'Flash is working on the current instruction.')
   const teach = await session('darwin', { teach: true })
-  const t = await teach.line('备忘录记一下买牛奶')
+  const t = await teach.line('Open Notes and take a note: buy milk')
   assert.match(t.code, /,true\) : undefined/)
   assert.doesNotMatch(t.code, startArg)
   Object.defineProperty(process, 'platform', { value: real })
@@ -449,7 +449,7 @@ test('#586 heartbeats carry the step kind (7 values) and the worked window\'s re
     assert.deepEqual([...kinds].sort(), ['carry', 'code', 'draw', 'error', 'point', 'type', 'web'])
     assert.equal(programBeat('await dfOpen("x")')[1], undefined)
     const c = await session(platform)
-    await c.line('今天星期几')
+    await c.line('What day is it today?')
     c.exec('bash', { command: 'date' })
     assert.deepEqual([c.traces.at(-1).actionKind, c.traces.at(-1).targetBounds], ['code', undefined], platform)
     c.ops(['listWindows', { appHandle: 'h1' }, [{ windowId: 'w1', title: 't', bounds: { x: 10, y: 20, width: 800, height: 600 }, isOnScreen: true, onCurrentSpace: true }]])
@@ -472,7 +472,7 @@ test('#586 heartbeats carry the step kind (7 values) and the worked window\'s re
     assert.equal(c.traces.at(-1).actionKind, 'error')
     c.end()
     // The next line starts with no window: no rectangle until one is addressed again.
-    await c.line('再看一下')
+    await c.line('Take another look')
     c.exec('bash', { command: 'date' })
     assert.equal(c.traces.at(-1).targetBounds, undefined)
   }
