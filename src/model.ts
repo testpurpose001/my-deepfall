@@ -45,6 +45,8 @@ export function installRouterProvider(ctx: Context) {
         api: 'openai-completions',
         baseURL: config.baseURL,
         models: [config.profile!],
+        // Slow free gateways may pause between stream chunks while reasoning; do not cut them off after a few minutes.
+        streamIdleTimeoutMs: 30 * 60_000,
       })
       routerError = undefined
     } catch (error) {

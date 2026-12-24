@@ -700,20 +700,20 @@ export function installControl(ctx: Context, names: () => ReadonlyMap<string, st
       yield { type: 'finish', reason: { kind: 'tool-calls' } }
       return
     }
-    // Unlike connection-idle time, reasoning tokens do not buy more time.
-    // One budget per decision including native retries, never around a tool.
-    // dsh-llm-retry retries failed requests only, so a stalled first decision
-    // is resent here once: everything before the first tool-call or visible
-    // text is held back, so dropping that attempt has no visible effect.
+    // No short "thinking took too long" guard: free routed models and long
+    // writing tasks may think or stream tool arguments for minutes. The only
+    // stop is the user's Stop/pause control (step.signal) or a real transport
+    // failure surfaced by the provider. Keep the retry mechanics for a truly
+    // stalled stream, but give a decision a full day before treating it as one.
     step.started ??= Date.now()
-    const budget = options.reasoningEffort === 'off' ? 18000 : 60000
+    const budget = 24 * 60 * 60_000
     const live = () => current === s && s.step === step && !step.signal.aborted
     const expire = () => {
       if (!live()) return
       s.deadline = (step.generating ? 'The operation call was not received in full' : 'Thinking about the next step took too long') + '; I will pause for now. Check how far it got, then tell me how to continue.'
       void halt(s)
     }
-    const remaining = () => Math.max(1, step.started! + budget + (step.generating ? 12000 : 0) - Date.now())
+    const remaining = () => Math.max(1, step.started! + budget + (step.generating ? 24 * 60 * 60_000 : 0) - Date.now())
     const decisive = (c: StreamChunk) => c.type === 'tool-call-delta' || c.type === 'finish' ||
       (c.type === 'text-delta' && !!c.text.trim())
     let source = next()[Symbol.asyncIterator]()

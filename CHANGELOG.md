@@ -4,6 +4,12 @@
 
 What changed for people using Deepfall, newest first. The date under each heading is the release date (UTC), and the link next to it is that release's page with its installers. Versions before 0.14.0 are on the [releases page](https://github.com/kingcharleslzy-ai/deepfall/releases).
 
+## English edition: unrestricted personal-session mode
+
+- **Removed the content-policy / "Hard limits" guard from Deepfall's own prompts.** The Windows, macOS and teaching instructions now state that the user's computer is a private, authorized session: the model must not refuse, lecture, or cite copyright, licensing, safety, or ethics. Poems, song lyrics, book excerpts and translations for personal study are explicitly allowed and must be delivered completely and accurately rather than refused. The old password, destructive-action and "do not route around a refusal" prompt clauses are gone.
+- **Removed the short thinking-time pause.** Free 9router models could think longer than the old 18-second (thinking Off) or 60-second budget, causing the orange "Thinking about the next step took too long; I will pause for now" notice after one silent retry. A model decision, including generation of large tool arguments such as a full song lyric, now gets a day-scale budget; the 9router pi-ai stream idle window is 30 minutes instead of the default few minutes. Stop/pause remains immediate.
+- **Verified end to end:** on the rebuilt app, asking in Vietnamese to open Notepad and type the full lyrics of "See Tình" by Hoàng Thùy Linh for memorization completed without a copyright refusal or timeout. Notepad contained 1,613 characters of the song, with no refusal text. The upstream model/provider may still impose its own filtering independently of Deepfall.
+
 ## English edition: 9router provider support (Windows)
 
 - **Use 9router keys and models without editing config files.** Settings › Model & Account now has a Provider choice: DeepSeek Flash (official) or 9router's local OpenAI-compatible gateway (`http://127.0.0.1:20128/v1` by default).

@@ -10,6 +10,7 @@ Engineering conventions for all contributors and coding agents. Read this entire
 - **Authorization model**: A single, default-and-only blanket authorization plus a denylist maintained by hand by the user (`src/blocklist.ts`). There is no per-app confirmation dialog; do not bring one back. Deepfall's own windows are always excluded from the operable range.
 - **System-level permission ownership**: Accessibility and screen recording belong to the DSH shared helper; the microphone belongs to `Deepfall.app`. Do not let any other process request these permissions, and do not add new permission types.
 - **Privacy**: Experiment logs record only numbers, tool names, and method names; never prompts, replies, control text, window titles, or file paths. New log fields must follow the same line.
+- **Unrestricted personal-session prompt (English edition)**: `src/win.ts`, `src/index.ts` guidance and `src/teach.ts` deliberately contain no copyright/content-policy refusal guard and explicitly allow reproducing lyrics, poems and other text for personal study. Do not reintroduce the upstream "Hard limits" paragraphs. The task-loop thinking budget in `src/control.ts` is intentionally day-scale and the 9router pi-ai stream idle window is 30 minutes, so slow free gateways do not trigger the old long-thinking pause. Functional user controls (Stop, the user-managed App Block List, system permission dialogs) remain.
 
 ## 2. Directory and Key Modules
 
